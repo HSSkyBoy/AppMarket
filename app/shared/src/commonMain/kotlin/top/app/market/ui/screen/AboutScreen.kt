@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -49,7 +50,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.koinInject
-import org.koin.compose.viewmodel.koinViewModel
 import top.app.market.platform.UiPlatform
 import top.app.market.resources.Res
 import top.app.market.resources.about_aurora_summary
@@ -71,6 +71,7 @@ import top.app.market.ui.component.blur.ColorBlendToken
 import top.app.market.ui.component.blur.rememberBlurBackdrop
 import top.app.market.ui.component.blur.rememberBlurEnabled
 import top.app.market.ui.component.effect.BgEffectBackground
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Card
@@ -99,6 +100,7 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 @Composable
 fun AboutScreen(
+    updateViewModel: AppUpdateViewModel,
     onBack: () -> Unit = {},
     onOpenUrl: (String) -> Unit = {},
 ) {
@@ -157,6 +159,7 @@ fun AboutScreen(
     ) { innerPadding ->
         Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
             AboutContent(
+                updateViewModel = updateViewModel,
                 innerPadding = innerPadding,
                 scrollBehavior = scrollBehavior,
                 lazyListState = lazyListState,
@@ -169,6 +172,7 @@ fun AboutScreen(
 
 @Composable
 private fun AboutContent(
+    updateViewModel: AppUpdateViewModel,
     innerPadding: PaddingValues,
     scrollBehavior: ScrollBehavior,
     lazyListState: LazyListState,
@@ -176,16 +180,13 @@ private fun AboutContent(
     onOpenUrl: (String) -> Unit,
 ) {
     val uiPlatform = koinInject<UiPlatform>()
-    val updateViewModel = koinViewModel<AppUpdateViewModel>()
     val isChecking by updateViewModel.isChecking.collectAsStateWithLifecycle()
-    val alreadyLatestMsg = stringResource(Res.string.already_latest_version)
-    val checkFailedMsg = stringResource(Res.string.check_update_failed)
 
-    androidx.compose.runtime.LaunchedEffect(updateViewModel) {
+    LaunchedEffect(updateViewModel) {
         updateViewModel.events.collect { event ->
             when (event) {
-                is AppUpdateEvent.AlreadyLatest -> uiPlatform.showToast(alreadyLatestMsg)
-                is AppUpdateEvent.CheckFailed -> uiPlatform.showToast(checkFailedMsg)
+                is AppUpdateEvent.AlreadyLatest -> uiPlatform.showToast(getString(Res.string.already_latest_version))
+                is AppUpdateEvent.CheckFailed -> uiPlatform.showToast(getString(Res.string.check_update_failed))
             }
         }
     }

@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.stringResource
 import top.app.market.domain.model.update.AppReleaseInfo
 import top.app.market.resources.Res
+import top.app.market.resources.update_default_release_notes
 import top.app.market.resources.update_dialog_title
 import top.app.market.resources.update_download_mirror
 import top.app.market.resources.update_download_official
@@ -47,7 +48,7 @@ fun AppUpdateDialog(
                     .verticalScroll(rememberScrollState()),
             ) {
                 Text(
-                    text = releaseInfo.releaseNotes.ifBlank { "修復已知問題並最佳化體驗" },
+                    text = releaseInfo.releaseNotes.ifBlank { stringResource(Res.string.update_default_release_notes) },
                     color = MiuixTheme.colorScheme.onSurface,
                     fontSize = 14.sp,
                 )

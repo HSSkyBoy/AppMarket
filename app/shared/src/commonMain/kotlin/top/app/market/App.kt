@@ -202,6 +202,7 @@ fun App(
                 LocalEnableNavigationBadge provides enableNavigationBadge,
             ) {
                 AppNavigation(
+                    appUpdateViewModel = appUpdateViewModel,
                     externalDetailLink = externalDetailLink,
                     externalDetailQuery = externalDetailQuery,
                     onExternalDetailConsumed = onExternalDetailConsumed,

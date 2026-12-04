@@ -360,4 +360,5 @@
     <string name="update_download_mirror">加速下載</string>
     <string name="update_download_official">官方下載</string>
     <string name="update_later">稍後先</string>
+    <string name="update_default_release_notes">修復已知問題並優化體驗</string>
 </resources>

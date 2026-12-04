@@ -10,6 +10,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import top.app.market.domain.exception.MarketException
 import top.app.market.domain.model.update.AppReleaseInfo
 import top.app.market.domain.repository.AppUpdateRepository
 
@@ -33,57 +34,53 @@ class AppUpdateRepositoryImpl(
 ) : AppUpdateRepository {
 
     override suspend fun checkForUpdate(currentVersionName: String): AppReleaseInfo? = withContext(Dispatchers.IO) {
-        try {
-            val response = client.get(GITHUB_API_URL) {
-                header("Accept", "application/vnd.github+json")
-                header("User-Agent", "AppMarket-App")
-            }
-            if (!response.status.isSuccess()) {
-                return@withContext null
-            }
-            val bodyText = response.bodyAsText()
-            val releaseDto = json.decodeFromString<GitHubReleaseDto>(bodyText)
+        val response = client.get(GITHUB_API_URL) {
+            header("Accept", "application/vnd.github+json")
+            header("User-Agent", "AppMarket-App")
+        }
+        if (!response.status.isSuccess()) {
+            throw MarketException("GitHub API HTTP ${response.status.value}")
+        }
+        val bodyText = response.bodyAsText()
+        val releaseDto = json.decodeFromString<GitHubReleaseDto>(bodyText)
 
-            val tagName = releaseDto.tagName.orEmpty()
-            val cleanRemoteVersion = tagName.trimStart('v', 'V')
-            val cleanLocalVersion = currentVersionName.trimStart('v', 'V')
+        val tagName = releaseDto.tagName.orEmpty()
+        val cleanRemoteVersion = tagName.trimStart('v', 'V')
+        val cleanLocalVersion = currentVersionName.trimStart('v', 'V')
 
-            if (cleanRemoteVersion.isBlank() || !isNewerVersion(cleanRemoteVersion, cleanLocalVersion)) {
-                return@withContext null
-            }
+        if (cleanRemoteVersion.isBlank() || !isNewerVersion(cleanRemoteVersion, cleanLocalVersion)) {
+            return@withContext null
+        }
 
-            val htmlUrl = releaseDto.htmlUrl.orEmpty()
-            var apkUrl = htmlUrl
-            val assets = releaseDto.assets
-            if (assets != null) {
-                for (asset in assets) {
-                    val name = asset.name.orEmpty()
-                    if (name.endsWith(".apk", ignoreCase = true)) {
-                        val downloadUrl = asset.browserDownloadUrl
-                        if (!downloadUrl.isNullOrBlank()) {
-                            apkUrl = downloadUrl
-                            break
-                        }
+        val htmlUrl = releaseDto.htmlUrl.orEmpty()
+        var apkUrl = htmlUrl
+        val assets = releaseDto.assets
+        if (assets != null) {
+            for (asset in assets) {
+                val name = asset.name.orEmpty()
+                if (name.endsWith(".apk", ignoreCase = true)) {
+                    val downloadUrl = asset.browserDownloadUrl
+                    if (!downloadUrl.isNullOrBlank()) {
+                        apkUrl = downloadUrl
+                        break
                     }
                 }
             }
-
-            val mirrorDownloadUrl = if (apkUrl.startsWith("http://") || apkUrl.startsWith("https://")) {
-                "$MIRROR_PREFIX$apkUrl"
-            } else {
-                apkUrl
-            }
-
-            AppReleaseInfo(
-                versionName = cleanRemoteVersion,
-                releaseNotes = releaseDto.body.orEmpty(),
-                downloadUrl = apkUrl,
-                mirrorDownloadUrl = mirrorDownloadUrl,
-                htmlUrl = htmlUrl,
-            )
-        } catch (_: Exception) {
-            null
         }
+
+        val mirrorDownloadUrl = if (apkUrl.startsWith("http://") || apkUrl.startsWith("https://")) {
+            "$MIRROR_PREFIX$apkUrl"
+        } else {
+            apkUrl
+        }
+
+        AppReleaseInfo(
+            versionName = cleanRemoteVersion,
+            releaseNotes = releaseDto.body.orEmpty(),
+            downloadUrl = apkUrl,
+            mirrorDownloadUrl = mirrorDownloadUrl,
+            htmlUrl = htmlUrl,
+        )
     }
 
     companion object {

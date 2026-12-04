@@ -370,4 +370,5 @@
     <string name="update_download_mirror">Fast download (Mirror)</string>
     <string name="update_download_official">Official download</string>
     <string name="update_later">Later</string>
+    <string name="update_default_release_notes">Bug fixes and performance improvements</string>
 </resources>

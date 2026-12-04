@@ -1,4 +1,4 @@
-﻿package top.app.market.ui.navigation
+package top.app.market.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -26,6 +26,7 @@ import top.app.market.ui.screen.ThemeSettingsScreen
 import top.app.market.ui.screen.TodayArticleScreen
 import top.app.market.ui.screen.UpdateHistoryScreen
 import top.app.market.viewmodel.AppDetailViewModel
+import top.app.market.viewmodel.AppUpdateViewModel
 import top.app.market.viewmodel.DeviceProfileViewModel
 import top.app.market.viewmodel.DownloadingAppsViewModel
 import top.app.market.viewmodel.HistoricalVersionsViewModel
@@ -48,6 +49,7 @@ import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 
 @Composable
 fun AppNavigation(
+    appUpdateViewModel: AppUpdateViewModel,
     externalDetailLink: MarketLink? = null,
     externalDetailQuery: String? = null,
     onExternalDetailConsumed: (MarketLink) -> Unit = {},
@@ -255,7 +257,11 @@ fun AppNavigation(
             }
             entry<Route.About>(swipeDismiss = swipeBackDirection) {
                 val uriHandler = LocalUriHandler.current
-                AboutScreen(onBack = { navigator.pop() }, onOpenUrl = { uriHandler.openUri(it) })
+                AboutScreen(
+                    updateViewModel = appUpdateViewModel,
+                    onBack = { navigator.pop() },
+                    onOpenUrl = { uriHandler.openUri(it) },
+                )
             }
             entry<Route.ThemeSettings>(swipeDismiss = swipeBackDirection) {
                 val vm = koinViewModel<ThemeSettingsViewModel>()

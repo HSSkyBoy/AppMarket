@@ -34,16 +34,19 @@ class AppUpdateViewModel(
         viewModelScope.launch {
             _isChecking.value = true
             try {
-                val release = appUpdateRepository.checkForUpdate(currentVersionName)
-                if (release != null) {
-                    _newRelease.value = release
-                } else if (manual) {
-                    _events.emit(AppUpdateEvent.AlreadyLatest)
-                }
-            } catch (e: Exception) {
-                if (manual) {
-                    _events.emit(AppUpdateEvent.CheckFailed(e.message))
-                }
+                runCatchingCancellable { appUpdateRepository.checkForUpdate(currentVersionName) }
+                    .onSuccess { release ->
+                        if (release != null) {
+                            _newRelease.value = release
+                        } else if (manual) {
+                            _events.emit(AppUpdateEvent.AlreadyLatest)
+                        }
+                    }
+                    .onFailure { error ->
+                        if (manual) {
+                            _events.emit(AppUpdateEvent.CheckFailed(error.message))
+                        }
+                    }
             } finally {
                 _isChecking.value = false
             }
