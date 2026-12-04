@@ -105,16 +105,16 @@ import top.app.market.viewmodel.ThemeSettingsViewModel
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-import top.yukonga.miuix.kmp.basic.Slider
-import top.yukonga.miuix.kmp.basic.SliderDefaults
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.squircle.squircleBackground
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import io.github.suqi8.coui.kmp.basic.Slider
+import io.github.suqi8.coui.kmp.basic.SliderDefaults
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.preference.ArrowPreference
+import io.github.suqi8.coui.kmp.preference.OverlayDropdownPreference
+import io.github.suqi8.coui.kmp.preference.SwitchPreference
+import io.github.suqi8.coui.kmp.squircle.squircleBackground
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.utils.overScrollVertical
+import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
 
 private const val DEFAULT_SEED_COLOR = 0xFF5B7CFFL
 
@@ -303,7 +303,7 @@ private fun ThemeSettingsContent(
                                 Text(
                                     text = seedColor?.let { "#%06X".format((it and 0xFFFFFF).toInt()) }
                                         ?: stringResource(Res.string.theme_accent_default),
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                                    color = COUITheme.colorScheme.labelTertiary,
                                 )
                             },
                             onClick = { showColorPicker = true },
@@ -427,7 +427,7 @@ private fun ThemeSettingsContent(
                     ArrowPreference(
                         title = stringResource(Res.string.theme_page_scale),
                         summary = stringResource(Res.string.theme_page_scale_summary),
-                        endActions = { Text("${(sliderValue * 100).toInt()}%", color = MiuixTheme.colorScheme.onSurfaceVariantActions) },
+                        endActions = { Text("${(sliderValue * 100).toInt()}%", color = COUITheme.colorScheme.labelTertiary) },
                         onClick = { showScaleDialog = !showScaleDialog },
                         holdDownState = showScaleDialog,
                         bottomAction = {
@@ -508,9 +508,9 @@ private fun PaletteDots(modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         listOf(
-            MiuixTheme.colorScheme.primary,
-            MiuixTheme.colorScheme.secondary,
-            MiuixTheme.colorScheme.tertiaryContainer,
+            COUITheme.colorScheme.primary,
+            COUITheme.colorScheme.secondary,
+            COUITheme.colorScheme.secondary,
         ).forEach { color ->
             Box(
                 Modifier

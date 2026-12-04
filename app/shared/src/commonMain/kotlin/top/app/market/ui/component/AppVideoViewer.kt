@@ -56,18 +56,18 @@ import io.github.kdroidfilter.composemediaplayer.VideoPlayerSurface
 import io.github.kdroidfilter.composemediaplayer.rememberVideoPlayerState
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Pause
-import top.yukonga.miuix.kmp.icon.extended.Play
-import top.yukonga.miuix.kmp.icon.extended.VolumeOff
-import top.yukonga.miuix.kmp.icon.extended.VolumeUp
-import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.IconButton
+import io.github.suqi8.coui.kmp.basic.InfiniteProgressIndicator
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.Close
+import io.github.suqi8.coui.kmp.icon.extended.Pause
+import io.github.suqi8.coui.kmp.icon.extended.Play
+import io.github.suqi8.coui.kmp.icon.extended.VolumeOff
+import io.github.suqi8.coui.kmp.icon.extended.VolumeUp
+import io.github.suqi8.coui.kmp.squircle.squircleClip
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import kotlin.math.roundToInt
 
 private const val VIDEO_VIEWER_ANIM_MS = 400
@@ -183,7 +183,7 @@ private fun VideoPlaybackLayer(
             Text(
                 text = stringResource(Res.string.video_load_failed),
                 color = Color.White,
-                style = MiuixTheme.textStyles.main,
+                style = COUITheme.textStyles.bodyXL,
                 modifier = Modifier.align(Alignment.Center),
             )
         }
@@ -196,7 +196,7 @@ private fun VideoPlaybackLayer(
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
             Icon(
-                imageVector = MiuixIcons.Close,
+                imageVector = COUIIcons.Close,
                 contentDescription = stringResource(Res.string.video_close),
                 tint = Color.White,
             )
@@ -215,7 +215,7 @@ private fun VideoPlaybackLayer(
             val playing = playerState.isPlaying
             IconButton(onClick = { if (playing) playerState.pause() else playerState.play() }) {
                 Icon(
-                    imageVector = if (playing) MiuixIcons.Pause else MiuixIcons.Play,
+                    imageVector = if (playing) COUIIcons.Pause else COUIIcons.Play,
                     contentDescription = stringResource(
                         if (playing) Res.string.video_pause else Res.string.video_play
                     ),
@@ -225,7 +225,7 @@ private fun VideoPlaybackLayer(
             Text(
                 text = playerState.positionText,
                 color = Color.White,
-                style = MiuixTheme.textStyles.footnote1,
+                style = COUITheme.textStyles.bodyS,
             )
             VideoProgressBar(
                 progress = { playerState.sliderPos },
@@ -238,7 +238,7 @@ private fun VideoPlaybackLayer(
             Text(
                 text = playerState.durationText,
                 color = Color.White,
-                style = MiuixTheme.textStyles.footnote1,
+                style = COUITheme.textStyles.bodyS,
             )
             var volumeBeforeMute by remember { mutableFloatStateOf(playerState.volume) }
             val muted = playerState.volume == 0f
@@ -253,7 +253,7 @@ private fun VideoPlaybackLayer(
                 },
             ) {
                 Icon(
-                    imageVector = if (muted) MiuixIcons.VolumeOff else MiuixIcons.VolumeUp,
+                    imageVector = if (muted) COUIIcons.VolumeOff else COUIIcons.VolumeUp,
                     contentDescription = stringResource(
                         if (muted) Res.string.video_unmute else Res.string.video_mute
                     ),

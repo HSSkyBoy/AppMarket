@@ -53,10 +53,10 @@ import top.app.market.viewmodel.HistoricalVersionsViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.datetime.number
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.utils.overScrollVertical
+import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
 
 @Composable
 fun HistoricalVersionsScreen(
@@ -110,8 +110,8 @@ fun HistoricalVersionsScreen(
                     Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
                         Text(
                             text = stringResource(Res.string.no_historical_versions),
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            style = MiuixTheme.textStyles.main,
+                            color = COUITheme.colorScheme.labelSecondaryVariant,
+                            style = COUITheme.textStyles.bodyXL,
                         )
                     }
                 }
@@ -126,8 +126,8 @@ fun HistoricalVersionsScreen(
                     ) {
                         Text(
                             text = state.errorMessage,
-                            color = MiuixTheme.colorScheme.onErrorContainer,
-                            style = MiuixTheme.textStyles.main,
+                            color = COUITheme.colorScheme.error,
+                            style = COUITheme.textStyles.bodyXL,
                             textAlign = TextAlign.Center,
                         )
                         AppTextButton(
@@ -188,16 +188,16 @@ private fun HistoricalVersionRow(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 text = version.versionName,
-                color = MiuixTheme.colorScheme.onSurface,
-                style = MiuixTheme.textStyles.headline1,
+                color = COUITheme.colorScheme.labelPrimary,
+                style = COUITheme.textStyles.headlineXS,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = summary,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                style = MiuixTheme.textStyles.body2,
+                color = COUITheme.colorScheme.labelSecondaryVariant,
+                style = COUITheme.textStyles.bodyM,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

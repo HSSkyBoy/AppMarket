@@ -44,10 +44,10 @@ import top.app.market.ui.model.AppActionKind
 import top.app.market.ui.util.appDisplayName
 import top.app.market.viewmodel.DownloadingAppsViewModel
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.utils.overScrollVertical
+import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
 
 @Composable
 fun DownloadingAppsScreen(
@@ -83,8 +83,8 @@ fun DownloadingAppsScreen(
                     ) {
                         Text(
                             text = stringResource(Res.string.downloading_apps_empty),
-                            style = MiuixTheme.textStyles.main,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            style = COUITheme.textStyles.bodyXL,
+                            color = COUITheme.colorScheme.labelSecondaryVariant,
                         )
                     }
                 }
@@ -135,17 +135,17 @@ private fun DownloadingAppRow(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = appDisplayName(state.displayName, state.source),
-                color = MiuixTheme.colorScheme.onSurface,
+                color = COUITheme.colorScheme.labelPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                style = MiuixTheme.textStyles.headline1.copy(fontWeight = FontWeight.Medium),
+                style = COUITheme.textStyles.headlineXS.copy(fontWeight = FontWeight.Medium),
             )
             Text(
                 text = statusText(state),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                style = COUITheme.textStyles.bodyM,
+                color = COUITheme.colorScheme.labelSecondaryVariant,
             )
         }
         AppActionButton(

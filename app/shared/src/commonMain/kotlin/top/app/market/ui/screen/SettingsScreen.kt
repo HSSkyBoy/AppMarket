@@ -182,17 +182,18 @@ import top.app.market.viewmodel.InstallerSettingsUiState
 import top.app.market.viewmodel.UpdatesUiState
 import top.app.market.viewmodel.UpdatesViewModel
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.InputField
-import top.yukonga.miuix.kmp.basic.SearchBar
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import io.github.suqi8.coui.kmp.basic.InputField
+import io.github.suqi8.coui.kmp.basic.SearchBar
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.basic.Card
+import io.github.suqi8.coui.kmp.preference.OverlayDropdownPreference
+import io.github.suqi8.coui.kmp.preference.ArrowPreference
+import io.github.suqi8.coui.kmp.preference.SwitchPreference
+import io.github.suqi8.coui.kmp.preference.WindowDropdownPreference
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.utils.overScrollVertical
+import io.github.suqi8.coui.kmp.utils.rememberCOUIFlingBehavior
+import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
 
 @Composable
 fun SettingsTab(
@@ -301,6 +302,7 @@ fun SettingsTab(
                 top = topPadding + PageVerticalPadding,
                 bottom = bottomPadding + PageVerticalPadding,
             ),
+            flingBehavior = rememberCOUIFlingBehavior(),
         ) {
             item(key = "settings-search") {
                 SearchBar(
@@ -331,7 +333,7 @@ fun SettingsTab(
                         Text(
                             text = stringResource(Res.string.settings_search_no_results),
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 32.dp),
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            color = COUITheme.colorScheme.labelSecondaryVariant,
                             textAlign = TextAlign.Center,
                         )
                     }

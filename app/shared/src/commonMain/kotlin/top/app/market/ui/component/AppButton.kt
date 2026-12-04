@@ -40,13 +40,13 @@ import top.app.market.resources.installing_short
 import top.app.market.resources.waiting_install_confirmation
 import top.app.market.ui.model.AppActionKind
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonColors
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButtonColors
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.suqi8.coui.kmp.basic.Button
+import io.github.suqi8.coui.kmp.basic.ButtonColors
+import io.github.suqi8.coui.kmp.basic.ButtonDefaults
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.basic.TextButtonColors
+import io.github.suqi8.coui.kmp.squircle.squircleSurface
+import io.github.suqi8.coui.kmp.theme.COUITheme
 
 // App-wide replacement for miuix Button/TextButton: same API surface, but labels render at
 // body2 (14.sp) instead of the stock 17.sp button style, shrinking down to 8.sp before
@@ -145,7 +145,7 @@ fun AppButtonText(
     modifier: Modifier = Modifier,
     color: Color? = null,
 ) {
-    val style = MiuixTheme.textStyles.body2
+    val style = COUITheme.textStyles.bodyM
     val maxFontSize = style.fontSize.takeUnless { it == TextUnit.Unspecified } ?: 14.sp
     val minFontSize = if (maxFontSize.value < AppButtonMinFontSize.value) maxFontSize else AppButtonMinFontSize
     Text(
@@ -220,14 +220,14 @@ fun AppCompactButton(
 
 @Composable
 private fun tintedContainerColor(): Color =
-    MiuixTheme.colorScheme.primary.copy(alpha = if (isSystemInDarkTheme()) 0.2f else 0.08f)
+    COUITheme.colorScheme.primary.copy(alpha = if (isSystemInDarkTheme()) 0.2f else 0.08f)
 
 @Composable
 private fun appTintedButtonColors(): ButtonColors = ButtonDefaults.buttonColors(
     color = tintedContainerColor(),
     contentColor = contrastColor(
-        foreground = MiuixTheme.colorScheme.primary,
-        background = tintedContainerColor().compositeOver(MiuixTheme.colorScheme.surface),
+        foreground = COUITheme.colorScheme.primary,
+        background = tintedContainerColor().compositeOver(COUITheme.colorScheme.backgroundWithCard),
     ),
 )
 
@@ -320,14 +320,14 @@ private fun DownloadProgressButton(
     insideMargin: PaddingValues = ActionButtonInsideMargin,
     onClick: () -> Unit,
 ) {
-    val primary = MiuixTheme.colorScheme.primary
+    val primary = COUITheme.colorScheme.primary
     val base = tintedContainerColor()
     val baseTextColor = contrastColor(
         foreground = primary,
-        background = base.compositeOver(MiuixTheme.colorScheme.surface),
+        background = base.compositeOver(COUITheme.colorScheme.backgroundWithCard),
     )
     val fillTextColor = contrastColor(
-        foreground = MiuixTheme.colorScheme.onPrimary,
+        foreground = COUITheme.colorScheme.onPrimary,
         background = primary,
     )
     val animatedFraction = animateFloatAsState(

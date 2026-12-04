@@ -70,18 +70,19 @@ import top.app.market.ui.util.formatSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardColors
-import top.yukonga.miuix.kmp.basic.DropdownImpl
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.ListPopupColumn
-import top.yukonga.miuix.kmp.basic.PopupPositionProvider
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.overlay.OverlayListPopup
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.suqi8.coui.kmp.basic.Card
+import io.github.suqi8.coui.kmp.basic.CardColors
+import io.github.suqi8.coui.kmp.basic.CardDefaults
+import io.github.suqi8.coui.kmp.basic.DropdownImpl
+import io.github.suqi8.coui.kmp.basic.InfiniteProgressIndicator
+import io.github.suqi8.coui.kmp.basic.ListPopupColumn
+import io.github.suqi8.coui.kmp.basic.PopupPositionProvider
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.overlay.OverlayListPopup
+import io.github.suqi8.coui.kmp.squircle.squircleBorder
+import io.github.suqi8.coui.kmp.squircle.squircleClip
+import io.github.suqi8.coui.kmp.squircle.squircleSurface
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import coil3.Image as CoilImage
 
 @Composable
@@ -193,9 +194,9 @@ fun RelatedAppsCard(
     onOpenApp: (MarketAppInfo) -> Unit,
     title: (MarketAppInfo) -> String = { app -> app.displayName },
     summary: (MarketAppInfo) -> String,
-    colors: CardColors = CardColors(
-        MiuixTheme.colorScheme.surface,
-        MiuixTheme.colorScheme.onSurface
+    colors: CardColors = CardDefaults.defaultColors(
+        color = COUITheme.colorScheme.backgroundWithCard,
+        contentColor = COUITheme.colorScheme.labelPrimary,
     ),
     action: @Composable (MarketAppInfo) -> Unit,
 ) {
@@ -248,16 +249,16 @@ fun RelatedAppRow(
             ) {
                 Text(
                     text = appDisplayName(title, app.source),
-                    color = MiuixTheme.colorScheme.onSurface,
-                    style = MiuixTheme.textStyles.headline1,
+                    color = COUITheme.colorScheme.labelPrimary,
+                    style = COUITheme.textStyles.headlineXS,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = summary,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    style = MiuixTheme.textStyles.body2,
+                    color = COUITheme.colorScheme.labelSecondaryVariant,
+                    style = COUITheme.textStyles.bodyM,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -360,7 +361,7 @@ fun AppRow(
                             appDisplayName(app.displayName, app.source),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            style = MiuixTheme.textStyles.headline1,
+                            style = COUITheme.textStyles.headlineXS,
                             fontWeight = FontWeight.Medium,
                             modifier = Modifier.weight(1f, fill = false),
                         )
@@ -388,8 +389,8 @@ fun AppRow(
                             versionSizeText,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            style = COUITheme.textStyles.bodyM,
+                            color = COUITheme.colorScheme.labelSecondaryVariant,
                         )
                         UpdateChangeLogText(
                             text = app.changeLog.ifBlank { noChangeLogText },
@@ -403,15 +404,15 @@ fun AppRow(
                             app.publisherName.ifBlank { app.packageName },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            style = COUITheme.textStyles.bodyM,
+                            color = COUITheme.colorScheme.labelSecondaryVariant,
                         )
                         Text(
                             versionSizeText,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            style = COUITheme.textStyles.bodyM,
+                            color = COUITheme.colorScheme.labelSecondaryVariant,
                         )
                     }
                 }
@@ -463,13 +464,13 @@ fun AppRow(
 private fun SearchTag(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        style = MiuixTheme.textStyles.footnote2,
+        color = COUITheme.colorScheme.labelSecondaryVariant,
+        style = COUITheme.textStyles.bodyXS,
         maxLines = 1,
         softWrap = false,
         modifier = modifier
             .squircleSurface(
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.15f),
+                color = COUITheme.colorScheme.labelSecondaryVariant.copy(alpha = 0.15f),
                 cornerRadius = 5.dp,
             )
             .padding(horizontal = 5.dp, vertical = 1.dp),
@@ -485,9 +486,9 @@ private fun UpdateChangeLogText(
     onLongPress: (() -> Unit)?,
 ) {
     val textMeasurer = rememberTextMeasurer()
-    val style = MiuixTheme.textStyles.body2
-    val bodyColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
-    val actionColor = MiuixTheme.colorScheme.primary
+    val style = COUITheme.textStyles.bodyM
+    val bodyColor = COUITheme.colorScheme.labelSecondaryVariant
+    val actionColor = COUITheme.colorScheme.primary
     val expandText = stringResource(Res.string.expand_change_log)
     val collapseText = stringResource(Res.string.collapse_change_log)
 
@@ -561,7 +562,7 @@ private fun UpdateChangeLogText(
                                 Brush.horizontalGradient(
                                     listOf(
                                         Color.Transparent,
-                                        MiuixTheme.colorScheme.surfaceVariant
+                                        COUITheme.colorScheme.card
                                     ),
                                 ),
                             ),
@@ -572,7 +573,7 @@ private fun UpdateChangeLogText(
                             color = actionColor,
                             onClick = { onExpandedChange(true) },
                             onLongPress = onLongPress,
-                            modifier = Modifier.background(MiuixTheme.colorScheme.surfaceVariant),
+                            modifier = Modifier.background(COUITheme.colorScheme.card),
                         )
                     }
                 }

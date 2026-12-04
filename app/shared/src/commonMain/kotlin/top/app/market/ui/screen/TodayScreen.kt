@@ -1,4 +1,4 @@
-﻿package top.app.market.ui.screen
+package top.app.market.ui.screen
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -78,14 +78,15 @@ import top.app.market.viewmodel.TodayViewModel
 import top.app.market.viewmodel.UpdatesViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import io.github.suqi8.coui.kmp.basic.ButtonDefaults
+import io.github.suqi8.coui.kmp.basic.Card
+import io.github.suqi8.coui.kmp.basic.CardDefaults
+import io.github.suqi8.coui.kmp.basic.InfiniteProgressIndicator
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.utils.overScrollVertical
+import io.github.suqi8.coui.kmp.utils.rememberCOUIFlingBehavior
+import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
 import kotlin.math.ceil
 
 private val PaperCardRadius = 16.dp
@@ -144,7 +145,7 @@ fun TodayTab(
             targetState = initialLoading,
             modifier = Modifier
                 .fillMaxSize()
-                .background(MiuixTheme.colorScheme.surface)
+                .background(COUITheme.colorScheme.backgroundWithCard)
                 .then(backdropModifier),
             label = "today",
         ) { loading ->
@@ -172,6 +173,7 @@ fun TodayTab(
                     bottom = bottomPadding + PageVerticalPadding,
                 ),
                 horizontalArrangement = Arrangement.spacedBy(20.dp),
+                flingBehavior = rememberCOUIFlingBehavior(),
             ) {
                 if (showUpdatesCard) {
                     item(
@@ -228,8 +230,8 @@ fun TodayTab(
                                 .fillMaxWidth()
                                 .clickable(onClick = viewModel::retryFeed)
                                 .padding(16.dp),
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            style = MiuixTheme.textStyles.body2.copy(lineHeight = 18.sp),
+                            color = COUITheme.colorScheme.labelSecondaryVariant,
+                            style = COUITheme.textStyles.bodyM.copy(lineHeight = 18.sp),
                             textAlign = TextAlign.Center,
                         )
                     }
@@ -286,8 +288,8 @@ private fun PendingUpdatesCard(
                 ) {
                     Text(
                         text = stringResource(Res.string.num_updates_pending, updates.size),
-                        color = MiuixTheme.colorScheme.onSurfaceContainer,
-                        style = MiuixTheme.textStyles.title3.copy(lineHeight = 24.sp),
+                        color = COUITheme.colorScheme.labelPrimary,
+                        style = COUITheme.textStyles.headlineM.copy(lineHeight = 24.sp),
                     )
                     AppButton(
                         text = stringResource(Res.string.view),
@@ -472,7 +474,7 @@ private fun FeaturedArticleCard(
     fullCoverOverlay: Boolean = false,
     onClick: () -> Unit,
 ) {
-    val fallbackColor = MiuixTheme.colorScheme.primary
+    val fallbackColor = COUITheme.colorScheme.primary
     var gradientColor by remember(item.coverImage, fallbackColor) { mutableStateOf(fallbackColor) }
     var coverRatio by remember(item.coverImage) { mutableStateOf<Float?>(null) }
     val app = item.app ?: item.apps.singleOrNull()
@@ -493,7 +495,7 @@ private fun FeaturedArticleCard(
         insideMargin = PaddingValues(0.dp),
         colors = CardDefaults.defaultColors(
             color = gradientColor,
-            contentColor = MiuixTheme.colorScheme.onPrimary,
+            contentColor = COUITheme.colorScheme.onPrimary,
         ),
         onClick = onClick,
     ) {
@@ -566,7 +568,7 @@ private fun FeaturedCoverImage(
         },
         showLoadingIndicator = true,
         loadingIndicatorAlignment = BiasAlignment(0f, -0.25f),
-        loadingIndicatorColor = MiuixTheme.colorScheme.onPrimary,
+        loadingIndicatorColor = COUITheme.colorScheme.onPrimary,
     )
 }
 
@@ -614,7 +616,7 @@ private fun AppFeatureContent(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(appBarColor ?: MiuixTheme.colorScheme.onBackground.copy(alpha = 0.10f))
+            .background(appBarColor ?: COUITheme.colorScheme.labelPrimary.copy(alpha = 0.10f))
             .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -627,8 +629,8 @@ private fun AppFeatureContent(
         Column(Modifier.weight(1f)) {
             Text(
                 text = appDisplayName(app.displayName, app.source),
-                color = MiuixTheme.colorScheme.onPrimary,
-                style = MiuixTheme.textStyles.headline1.copy(
+                color = COUITheme.colorScheme.onPrimary,
+                style = COUITheme.textStyles.headlineXS.copy(
                     fontWeight = FontWeight.Medium,
                     lineHeight = 22.sp,
                 ),
@@ -644,8 +646,8 @@ private fun AppFeatureContent(
 private fun FeatureLabel(text: String) {
     Text(
         text = text,
-        color = MiuixTheme.colorScheme.onPrimary.copy(alpha = 0.6f),
-        style = MiuixTheme.textStyles.body2.copy(lineHeight = 16.sp),
+        color = COUITheme.colorScheme.onPrimary.copy(alpha = 0.6f),
+        style = COUITheme.textStyles.bodyM.copy(lineHeight = 16.sp),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.graphicsLayer {
@@ -658,8 +660,8 @@ private fun FeatureLabel(text: String) {
 private fun FeatureTitle(text: String) {
     Text(
         text = text,
-        color = MiuixTheme.colorScheme.onPrimary,
-        style = MiuixTheme.textStyles.title3.copy(lineHeight = 24.sp),
+        color = COUITheme.colorScheme.onPrimary,
+        style = COUITheme.textStyles.headlineM.copy(lineHeight = 24.sp),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
@@ -669,8 +671,8 @@ private fun FeatureTitle(text: String) {
 private fun FeatureSummary(text: String) {
     Text(
         text = text,
-        color = MiuixTheme.colorScheme.onPrimary.copy(alpha = 0.4f),
-        style = MiuixTheme.textStyles.body2.copy(lineHeight = 18.sp),
+        color = COUITheme.colorScheme.onPrimary.copy(alpha = 0.4f),
+        style = COUITheme.textStyles.bodyM.copy(lineHeight = 18.sp),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.graphicsLayer {

@@ -62,22 +62,23 @@ import top.app.market.ui.component.LoadingBox
 import top.app.market.ui.component.MarketScaffold
 import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.viewmodel.InstalledAppsViewModel
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.DropdownImpl
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.InputField
-import top.yukonga.miuix.kmp.basic.ListPopupColumn
-import top.yukonga.miuix.kmp.basic.PopupPositionProvider
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.More
-import top.yukonga.miuix.kmp.overlay.OverlayListPopup
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import io.github.suqi8.coui.kmp.basic.ButtonDefaults
+import io.github.suqi8.coui.kmp.basic.Card
+import io.github.suqi8.coui.kmp.basic.DropdownImpl
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.IconButton
+import io.github.suqi8.coui.kmp.basic.InputField
+import io.github.suqi8.coui.kmp.basic.ListPopupColumn
+import io.github.suqi8.coui.kmp.basic.PopupPositionProvider
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.More
+import io.github.suqi8.coui.kmp.overlay.OverlayListPopup
+import io.github.suqi8.coui.kmp.preference.SwitchPreference
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.utils.overScrollVertical
+import io.github.suqi8.coui.kmp.utils.rememberCOUIFlingBehavior
+import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
 
 private enum class InstalledAppsContent { Loading, PermissionRequired, Error, List }
 
@@ -134,7 +135,7 @@ fun InstalledAppsScreen(
             targetState = contentState,
             modifier = Modifier
                 .fillMaxSize()
-                .background(MiuixTheme.colorScheme.surface)
+                .background(COUITheme.colorScheme.backgroundWithCard)
                 .then(backdropModifier),
             label = "installed-apps",
         ) { target ->
@@ -150,15 +151,15 @@ fun InstalledAppsScreen(
                 ) {
                     Text(
                         text = stringResource(Res.string.app_list_permission_required),
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        color = COUITheme.colorScheme.labelSecondaryVariant,
                         textAlign = TextAlign.Center,
-                        style = MiuixTheme.textStyles.main,
+                        style = COUITheme.textStyles.bodyXL,
                     )
                     Text(
                         text = stringResource(Res.string.app_list_permission_refresh_hint),
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        color = COUITheme.colorScheme.labelSecondaryVariant,
                         textAlign = TextAlign.Center,
-                        style = MiuixTheme.textStyles.body2,
+                        style = COUITheme.textStyles.bodyM,
                     )
                     AppButton(
                         text = stringResource(Res.string.go_to_settings),
@@ -185,9 +186,9 @@ fun InstalledAppsScreen(
                 ) {
                     Text(
                         text = stringResource(Res.string.update_check_failed),
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        color = COUITheme.colorScheme.labelSecondaryVariant,
                         textAlign = TextAlign.Center,
-                        style = MiuixTheme.textStyles.main,
+                        style = COUITheme.textStyles.bodyXL,
                     )
                     AppButton(
                         text = stringResource(Res.string.retry),
@@ -205,6 +206,7 @@ fun InstalledAppsScreen(
                         .overScrollVertical()
                         .nestedScroll(scrollBehavior.nestedScrollConnection),
                     contentPadding = contentPadding,
+                    flingBehavior = rememberCOUIFlingBehavior(),
                 ) {
                     item(key = "filter") {
                         Card(
@@ -231,8 +233,8 @@ fun InstalledAppsScreen(
                             ) {
                                 Text(
                                     text = stringResource(Res.string.installed_apps_empty),
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                    style = MiuixTheme.textStyles.main,
+                                    color = COUITheme.colorScheme.labelSecondaryVariant,
+                                    style = COUITheme.textStyles.bodyXL,
                                 )
                             }
                         }
@@ -306,22 +308,22 @@ private fun InstalledAppRow(
         ) {
             Text(
                 text = label,
-                style = MiuixTheme.textStyles.headline1,
+                style = COUITheme.textStyles.headlineXS,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = pkg.packageName,
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                style = COUITheme.textStyles.bodyM,
+                color = COUITheme.colorScheme.labelSecondaryVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = versionLine,
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                style = COUITheme.textStyles.bodyS,
+                color = COUITheme.colorScheme.labelSecondaryVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -334,9 +336,9 @@ private fun InstalledAppRow(
                 minWidth = 36.dp,
             ) {
                 Icon(
-                    imageVector = MiuixIcons.More,
+                    imageVector = COUIIcons.More,
                     contentDescription = stringResource(Res.string.more_options),
-                    tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                    tint = COUITheme.colorScheme.labelTertiary,
                     modifier = Modifier.size(20.dp),
                 )
             }

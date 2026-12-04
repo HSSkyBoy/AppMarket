@@ -1,8 +1,8 @@
 ﻿package top.app.market.ui.navigation
 
 import androidx.compose.runtime.staticCompositionLocalOf
-import top.yukonga.miuix.kmp.nav.core.NavBackStack
-import top.yukonga.miuix.kmp.nav.core.NavKey
+import io.github.suqi8.coui.kmp.nav.core.NavBackStack
+import io.github.suqi8.coui.kmp.nav.core.NavKey
 
 /** Thin wrapper over the miuix-nav back stack with the common push/pop operations. */
 class Navigator(

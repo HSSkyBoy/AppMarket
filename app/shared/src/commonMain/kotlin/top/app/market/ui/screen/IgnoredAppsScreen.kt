@@ -41,11 +41,11 @@ import top.app.market.ui.component.SectionTitle
 import top.app.market.ui.util.appDisplayName
 import top.app.market.viewmodel.IgnoredAppsViewModel
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import io.github.suqi8.coui.kmp.basic.Card
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.utils.overScrollVertical
+import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
 
 @Composable
 fun IgnoredAppsScreen(
@@ -113,8 +113,8 @@ private fun LazyListScope.ignoredSection(
             Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                 Text(
                     text = emptyHint,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    style = MiuixTheme.textStyles.main,
+                    color = COUITheme.colorScheme.labelSecondaryVariant,
+                    style = COUITheme.textStyles.bodyXL,
                     modifier = Modifier.padding(16.dp),
                 )
             }
@@ -160,7 +160,7 @@ private fun IgnoredAppRow(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
                 text = appDisplayName(entry.displayName, entry.source),
-                style = MiuixTheme.textStyles.headline1,
+                style = COUITheme.textStyles.headlineXS,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -169,8 +169,8 @@ private fun IgnoredAppRow(
                 if (entry.isSystemApp) systemTag else entry.packageName,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                style = COUITheme.textStyles.bodyM,
+                color = COUITheme.colorScheme.labelSecondaryVariant,
             )
         }
         AppCompactButton(

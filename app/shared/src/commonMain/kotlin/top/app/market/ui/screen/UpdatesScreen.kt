@@ -88,15 +88,16 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import io.github.suqi8.coui.kmp.basic.ButtonDefaults
+import io.github.suqi8.coui.kmp.basic.Card
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.Back
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.utils.overScrollVertical
+import io.github.suqi8.coui.kmp.utils.rememberCOUIFlingBehavior
+import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
 
 @Composable
 fun UpdatesTab(
@@ -148,7 +149,7 @@ fun UpdatesTab(
             targetState = content,
             modifier = Modifier
                 .fillMaxSize()
-                .background(MiuixTheme.colorScheme.surface)
+                .background(COUITheme.colorScheme.backgroundWithCard)
                 .then(backdropModifier), label = "updates"
         ) { target ->
             when (target) {
@@ -208,6 +209,7 @@ private fun UpdatesCardList(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(0.dp),
         contentPadding = listPadding,
+        flingBehavior = rememberCOUIFlingBehavior(),
     ) {
         item(key = "summary") {
             Card(
@@ -224,16 +226,16 @@ private fun UpdatesCardList(
                     Column {
                         Text(
                             stringResource(Res.string.num_updates_pending, updates.size),
-                            color = MiuixTheme.colorScheme.onSurface,
-                            style = MiuixTheme.textStyles.headline1.copy(
+                            color = COUITheme.colorScheme.labelPrimary,
+                            style = COUITheme.textStyles.headlineXS.copy(
                                 fontWeight = FontWeight.Medium,
                                 lineHeight = 22.sp,
                             ),
                         )
                         Text(
                             formatSize(totalUpdateSize),
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            style = MiuixTheme.textStyles.body2.copy(lineHeight = 18.sp),
+                            color = COUITheme.colorScheme.labelSecondaryVariant,
+                            style = COUITheme.textStyles.bodyM.copy(lineHeight = 18.sp),
                         )
                     }
                     AppButton(
@@ -291,9 +293,9 @@ private fun UpdatesHeader(onBack: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = MiuixIcons.Back,
+                imageVector = COUIIcons.Back,
                 contentDescription = stringResource(Res.string.back),
-                tint = MiuixTheme.colorScheme.onSurface,
+                tint = COUITheme.colorScheme.labelPrimary,
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
@@ -307,8 +309,8 @@ private fun UpdatesHeader(onBack: () -> Unit) {
         ) {
             Text(
                 text = stringResource(Res.string.updates_title),
-                color = MiuixTheme.colorScheme.onSurface,
-                style = MiuixTheme.textStyles.title1.copy(lineHeight = 40.sp),
+                color = COUITheme.colorScheme.labelPrimary,
+                style = COUITheme.textStyles.displayS.copy(lineHeight = 40.sp),
             )
         }
     }
@@ -337,7 +339,7 @@ private fun UpdateItemRow(
     }
     // 「展开」除了展开日志还负责露出忽略操作，因此折叠态始终显示，不做溢出检测
     val showMore = !expanded
-    val changeLogStyle = MiuixTheme.textStyles.body2
+    val changeLogStyle = COUITheme.textStyles.bodyM
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -362,10 +364,10 @@ private fun UpdateItemRow(
                 Column(Modifier.width(195.dp)) {
                     Text(
                         text = appDisplayName(app.displayName, app.source),
-                        color = MiuixTheme.colorScheme.onSurface,
+                        color = COUITheme.colorScheme.labelPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        style = MiuixTheme.textStyles.headline1.copy(
+                        style = COUITheme.textStyles.headlineXS.copy(
                             fontWeight = FontWeight.Medium,
                             lineHeight = 22.sp,
                         ),
@@ -374,8 +376,8 @@ private fun UpdateItemRow(
                         Text(
                             text = stringResource(Res.string.version_transition_label),
                             maxLines = 1,
-                            style = MiuixTheme.textStyles.body2.copy(lineHeight = 18.sp),
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            style = COUITheme.textStyles.bodyM.copy(lineHeight = 18.sp),
+                            color = COUITheme.colorScheme.labelSecondaryVariant,
                         )
                         Text(
                             text = stringResource(
@@ -387,15 +389,15 @@ private fun UpdateItemRow(
                                 .padding(start = 4.dp)
                                 .basicMarquee(iterations = Int.MAX_VALUE),
                             maxLines = 1,
-                            style = MiuixTheme.textStyles.body2.copy(lineHeight = 18.sp),
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            style = COUITheme.textStyles.bodyM.copy(lineHeight = 18.sp),
+                            color = COUITheme.colorScheme.labelSecondaryVariant,
                         )
                     }
                     Text(
                         text = updateSizeText(app),
                         maxLines = 1,
-                        style = MiuixTheme.textStyles.body2.copy(lineHeight = 18.sp),
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        style = COUITheme.textStyles.bodyM.copy(lineHeight = 18.sp),
+                        color = COUITheme.colorScheme.labelSecondaryVariant,
                     )
                 }
             }
@@ -419,7 +421,7 @@ private fun UpdateItemRow(
                     modifier = Modifier.fillMaxWidth(),
                     maxLines = if (expanded) Int.MAX_VALUE else 1,
                     overflow = TextOverflow.Clip,
-                    color = MiuixTheme.colorScheme.onSurfaceSecondary,
+                    color = COUITheme.colorScheme.labelSecondary,
                     style = changeLogStyle,
                 )
             }
@@ -437,14 +439,14 @@ private fun UpdateItemRow(
                         Modifier.width(58.dp).fillMaxHeight().background(
                             Brush.horizontalGradient(
                                 0f to Color.Transparent,
-                                1f to MiuixTheme.colorScheme.surfaceContainer,
+                                1f to COUITheme.colorScheme.cardBackground,
                             ),
                         ),
                     )
                     Text(
                         text = stringResource(Res.string.expand_change_log),
-                        modifier = Modifier.background(MiuixTheme.colorScheme.surfaceContainer),
-                        color = MiuixTheme.colorScheme.primary,
+                        modifier = Modifier.background(COUITheme.colorScheme.cardBackground),
+                        color = COUITheme.colorScheme.primary,
                         style = changeLogStyle,
                     )
                 }
@@ -463,7 +465,7 @@ private fun UpdateItemRow(
                             indication = null,
                             onClick = onIgnoreOnce,
                         ),
-                        color = MiuixTheme.colorScheme.primary,
+                        color = COUITheme.colorScheme.primary,
                         style = changeLogStyle,
                     )
                     Text(
@@ -473,7 +475,7 @@ private fun UpdateItemRow(
                             indication = null,
                             onClick = onIgnorePermanent,
                         ),
-                        color = MiuixTheme.colorScheme.primary,
+                        color = COUITheme.colorScheme.primary,
                         style = changeLogStyle,
                     )
                 }
@@ -482,7 +484,7 @@ private fun UpdateItemRow(
                     modifier = Modifier.clickable(interactionSource = null, indication = null) {
                         expanded = false
                     },
-                    color = MiuixTheme.colorScheme.primary,
+                    color = COUITheme.colorScheme.primary,
                     style = changeLogStyle,
                 )
             }
@@ -517,8 +519,8 @@ private fun UpdatesHint(text: String, padding: PaddingValues) {
     ) {
         Text(
             text = text,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            style = MiuixTheme.textStyles.main,
+            color = COUITheme.colorScheme.labelSecondaryVariant,
+            style = COUITheme.textStyles.bodyXL,
         )
     }
 }
@@ -535,15 +537,15 @@ private fun AppListPermissionRequiredState(
     ) {
         Text(
             stringResource(Res.string.app_list_permission_required),
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            color = COUITheme.colorScheme.labelSecondaryVariant,
             textAlign = TextAlign.Center,
-            style = MiuixTheme.textStyles.main,
+            style = COUITheme.textStyles.bodyXL,
         )
         Text(
             stringResource(Res.string.app_list_permission_refresh_hint),
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            color = COUITheme.colorScheme.labelSecondaryVariant,
             textAlign = TextAlign.Center,
-            style = MiuixTheme.textStyles.body2,
+            style = COUITheme.textStyles.bodyM,
         )
         AppButton(
             text = stringResource(Res.string.go_to_settings),

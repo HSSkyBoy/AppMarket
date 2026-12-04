@@ -48,14 +48,14 @@ import top.app.market.ui.util.appDisplayName
 import top.app.market.ui.util.formatSize
 import top.app.market.viewmodel.ManualUpdateViewModel
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import io.github.suqi8.coui.kmp.basic.ButtonDefaults
+import io.github.suqi8.coui.kmp.basic.Card
+import io.github.suqi8.coui.kmp.basic.InfiniteProgressIndicator
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.basic.TextField
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.utils.overScrollVertical
+import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
 
 @Composable
 fun ManualUpdateScreen(
@@ -115,7 +115,7 @@ fun ManualUpdateScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     if (state.loading) {
-                        InfiniteProgressIndicator(color = MiuixTheme.colorScheme.onPrimary, size = 18.dp)
+                        InfiniteProgressIndicator(color = COUITheme.colorScheme.onPrimary, size = 18.dp)
                     } else {
                         AppButtonText(stringResource(Res.string.manual_update_check))
                     }
@@ -126,8 +126,8 @@ fun ManualUpdateScreen(
                 item(key = "error") {
                     Text(
                         text = state.errorMessage,
-                        color = MiuixTheme.colorScheme.error,
-                        style = MiuixTheme.textStyles.main,
+                        color = COUITheme.colorScheme.error,
+                        style = COUITheme.textStyles.bodyXL,
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
                 }
@@ -141,14 +141,14 @@ fun ManualUpdateScreen(
                     ) {
                         Text(
                             text = stringResource(Res.string.manual_update_no_apk),
-                            color = MiuixTheme.colorScheme.onSurface,
-                            style = MiuixTheme.textStyles.main,
+                            color = COUITheme.colorScheme.labelPrimary,
+                            style = COUITheme.textStyles.bodyXL,
                         )
                         if (state.recognizedNoUpdate) {
                             Text(
                                 text = stringResource(Res.string.manual_update_recognized_no_update),
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                style = MiuixTheme.textStyles.body2,
+                                color = COUITheme.colorScheme.labelSecondaryVariant,
+                                style = COUITheme.textStyles.bodyM,
                             )
                         }
                     }
@@ -207,7 +207,7 @@ private fun ManualUpdateResultCard(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(
                     text = appDisplayName(app.displayName, app.source),
-                    style = MiuixTheme.textStyles.headline1,
+                    style = COUITheme.textStyles.headlineXS,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -216,8 +216,8 @@ private fun ManualUpdateResultCard(
                     app.packageName,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    style = COUITheme.textStyles.bodyM,
+                    color = COUITheme.colorScheme.labelSecondaryVariant
                 )
                 Text(
                     stringResource(
@@ -227,21 +227,21 @@ private fun ManualUpdateResultCard(
                     ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    style = COUITheme.textStyles.bodyM,
+                    color = COUITheme.colorScheme.labelSecondaryVariant,
                 )
                 Text(
                     stringResource(Res.string.manual_update_available, app.versionName, app.versionCode.toString()),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    style = COUITheme.textStyles.bodyM,
+                    color = COUITheme.colorScheme.labelSecondaryVariant,
                 )
                 Text(
                     text = formatSize(app.apkSize),
-                    style = MiuixTheme.textStyles.body2,
+                    style = COUITheme.textStyles.bodyM,
                     maxLines = 1,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    color = COUITheme.colorScheme.labelSecondaryVariant,
                 )
             }
             AppActionButton(

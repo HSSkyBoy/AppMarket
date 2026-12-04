@@ -1,4 +1,4 @@
-﻿package top.app.market.ui.screen
+package top.app.market.ui.screen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -65,16 +65,16 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 import kotlinx.datetime.number
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
-import top.yukonga.miuix.kmp.window.WindowDialog
+import io.github.suqi8.coui.kmp.basic.ButtonDefaults
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.IconButton
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.Delete
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.utils.overScrollVertical
+import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
+import io.github.suqi8.coui.kmp.window.WindowDialog
 
 /** 同一天的历史记录分组（[entries] 保持新→旧）。 */
 private data class HistoryDayGroup(val date: LocalDate, val entries: List<UpdateHistoryEntry>)
@@ -98,9 +98,9 @@ fun UpdateHistoryScreen(
                     holdDownState = showClearDialog,
                 ) {
                     Icon(
-                        imageVector = MiuixIcons.Delete,
+                        imageVector = COUIIcons.Delete,
                         contentDescription = stringResource(Res.string.update_history_clear),
-                        tint = MiuixTheme.colorScheme.onSurface,
+                        tint = COUITheme.colorScheme.labelPrimary,
                     )
                 }
             }
@@ -133,8 +133,8 @@ fun UpdateHistoryScreen(
                     ) {
                         Text(
                             stringResource(Res.string.no_update_history),
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            style = MiuixTheme.textStyles.main,
+                            color = COUITheme.colorScheme.labelSecondaryVariant,
+                            style = COUITheme.textStyles.bodyXL,
                         )
                     }
                 }
@@ -168,7 +168,7 @@ fun UpdateHistoryScreen(
         summary = stringResource(Res.string.update_history_clear_confirm),
         onDismissRequest = { showClearDialog = false },
     ) {
-        Row(modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
             AppTextButton(
                 modifier = Modifier.weight(1f),
                 text = stringResource(Res.string.cancel),
@@ -222,7 +222,7 @@ private fun HistoryRow(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(
                     text = appDisplayName(entry.displayName, entry.source),
-                    style = MiuixTheme.textStyles.headline1,
+                    style = COUITheme.textStyles.headlineXS,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -235,14 +235,14 @@ private fun HistoryRow(
                     },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    style = COUITheme.textStyles.bodyM,
+                    color = COUITheme.colorScheme.labelSecondaryVariant,
                 )
             }
             Text(
                 formatTimeHm(entry.installedAt),
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                style = COUITheme.textStyles.bodyM,
+                color = COUITheme.colorScheme.labelSecondaryVariant,
             )
         }
         if (entry.changeLog.isNotBlank()) {
@@ -254,12 +254,12 @@ private fun HistoryRow(
             val collapsedChangeLog = remember(entry.changeLog) {
                 entry.changeLog.replace(WhitespaceRegex, " ").trim()
             }
-            val changeLogStyle = MiuixTheme.textStyles.body2
+            val changeLogStyle = COUITheme.textStyles.bodyM
             Box(Modifier.fillMaxWidth()) {
                 Text(
                     text = if (expanded) entry.changeLog else collapsedChangeLog,
                     style = changeLogStyle,
-                    color = MiuixTheme.colorScheme.onSurfaceSecondary,
+                    color = COUITheme.colorScheme.labelSecondary,
                     maxLines = if (expanded) Int.MAX_VALUE else 1,
                     overflow = TextOverflow.Clip,
                     onTextLayout = { result ->
@@ -281,14 +281,14 @@ private fun HistoryRow(
                             Modifier.width(58.dp).fillMaxHeight().background(
                                 Brush.horizontalGradient(
                                     0f to Color.Transparent,
-                                    1f to MiuixTheme.colorScheme.surfaceContainer,
+                                    1f to COUITheme.colorScheme.cardBackground,
                                 ),
                             ),
                         )
                         Text(
                             text = stringResource(Res.string.expand_change_log),
-                            modifier = Modifier.background(MiuixTheme.colorScheme.surfaceContainer),
-                            color = MiuixTheme.colorScheme.primary,
+                            modifier = Modifier.background(COUITheme.colorScheme.cardBackground),
+                            color = COUITheme.colorScheme.primary,
                             style = changeLogStyle,
                         )
                     }
@@ -302,7 +302,7 @@ private fun HistoryRow(
                         .clickable(interactionSource = null, indication = null) {
                             expanded = false
                         },
-                    color = MiuixTheme.colorScheme.primary,
+                    color = COUITheme.colorScheme.primary,
                     style = changeLogStyle,
                 )
             }

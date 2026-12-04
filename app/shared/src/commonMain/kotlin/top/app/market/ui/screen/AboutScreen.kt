@@ -74,29 +74,29 @@ import top.app.market.ui.component.effect.BgEffectBackground
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.blur.BlendColorEntry
-import top.yukonga.miuix.kmp.blur.BlurBlendMode
-import top.yukonga.miuix.kmp.blur.BlurColors
-import top.yukonga.miuix.kmp.blur.BlurDefaults
-import top.yukonga.miuix.kmp.blur.isRuntimeShaderSupported
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.textureBlur
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import io.github.suqi8.coui.kmp.basic.Card
+import io.github.suqi8.coui.kmp.basic.CardDefaults
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.IconButton
+import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
+import io.github.suqi8.coui.kmp.basic.Scaffold
+import io.github.suqi8.coui.kmp.basic.ScrollBehavior
+import io.github.suqi8.coui.kmp.basic.SmallTopAppBar
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.blur.BlendColorEntry
+import io.github.suqi8.coui.kmp.blur.BlurBlendMode
+import io.github.suqi8.coui.kmp.blur.BlurColors
+import io.github.suqi8.coui.kmp.blur.BlurDefaults
+import io.github.suqi8.coui.kmp.blur.isRuntimeShaderSupported
+import io.github.suqi8.coui.kmp.blur.layerBackdrop
+import io.github.suqi8.coui.kmp.blur.textureBlur
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.Back
+import io.github.suqi8.coui.kmp.preference.ArrowPreference
+import io.github.suqi8.coui.kmp.squircle.squircleClip
+import io.github.suqi8.coui.kmp.theme.COUITheme.colorScheme
+import io.github.suqi8.coui.kmp.utils.overScrollVertical
+import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
 
 @Composable
 fun AboutScreen(
@@ -104,7 +104,7 @@ fun AboutScreen(
     onBack: () -> Unit = {},
     onOpenUrl: (String) -> Unit = {},
 ) {
-    val scrollBehavior = MiuixScrollBehavior()
+    val scrollBehavior = COUIScrollBehavior()
     val lazyListState = rememberLazyListState()
     // 视差进度逐帧变化：只以 State 传递，读取下沉到顶栏槽位与 graphicsLayer
     val scrollProgress = remember {
@@ -133,17 +133,17 @@ fun AboutScreen(
                 SmallTopAppBar(
                     title = stringResource(Res.string.about_title),
                     scrollBehavior = scrollBehavior,
-                    color = if (blurActive || !collapsed) Color.Transparent else colorScheme.surface,
-                    titleColor = colorScheme.onSurface.copy(
+                    color = if (blurActive || !collapsed) Color.Transparent else colorScheme.backgroundWithCard,
+                    titleColor = colorScheme.labelPrimary.copy(
                         alpha = ((scrollProgress.value - 0.35f) / 0.65f).coerceIn(0f, 1f)
                     ),
                     navigationIcon = {
                         val layoutDirection = LocalLayoutDirection.current
                         IconButton(onClick = onBack) {
                             Icon(
-                                imageVector = MiuixIcons.Back,
+                                imageVector = COUIIcons.Back,
                                 contentDescription = stringResource(Res.string.back),
-                                tint = colorScheme.onSurface,
+                                tint = colorScheme.labelPrimary,
                                 modifier = Modifier.graphicsLayer {
                                     scaleX = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
                                 },
@@ -304,7 +304,7 @@ private fun AboutContent(
                         } else Modifier
                     ),
                 text = misc.VersionInfo.APP_NAME,
-                color = colorScheme.onBackground,
+                color = colorScheme.labelPrimary,
                 fontWeight = FontWeight.Bold,
                 fontSize = 35.sp,
             )
@@ -316,7 +316,7 @@ private fun AboutContent(
                         scaleX = 1 - versionCodeProgress() * 0.05f
                         scaleY = 1 - versionCodeProgress() * 0.05f
                     },
-                color = colorScheme.onSurfaceVariantSummary,
+                color = colorScheme.labelSecondaryVariant,
                 text = "v${misc.VersionInfo.VERSION_NAME} (${misc.VersionInfo.VERSION_CODE})",
                 fontSize = 14.sp,
                 textAlign = TextAlign.Center,
@@ -364,7 +364,7 @@ private fun AboutContent(
                             } else Modifier
                         )
                     val cardColors = CardDefaults.defaultColors(
-                        if (backdrop != null && blurEnabled) Color.Transparent else colorScheme.surfaceContainer,
+                        if (backdrop != null && blurEnabled) Color.Transparent else colorScheme.cardBackground,
                         Color.Transparent,
                     )
                     SectionTitle(text = stringResource(Res.string.about_project), topPadding = 0.dp)
@@ -486,9 +486,9 @@ private fun AboutContent(
                             onClick = { onOpenUrl("https://github.com/ktorio/ktor") },
                         )
                         ArrowPreference(
-                            title = "miuix",
-                            summary = "github.com/compose-miuix-ui/miuix",
-                            onClick = { onOpenUrl("https://github.com/compose-miuix-ui/miuix") },
+                            title = "COUI",
+                            summary = "github.com/suqi8/coui",
+                            onClick = { onOpenUrl("https://github.com/suqi8/coui") },
                         )
                         ArrowPreference(
                             title = "Shizuku",

@@ -72,13 +72,14 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-import top.yukonga.miuix.kmp.basic.PullToRefresh
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import io.github.suqi8.coui.kmp.basic.PullToRefresh
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.basic.rememberPullToRefreshState
+import io.github.suqi8.coui.kmp.squircle.squircleSurface
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.utils.overScrollVertical
+import io.github.suqi8.coui.kmp.utils.rememberCOUIFlingBehavior
+import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
 
 @Composable
 fun CategoryTab(
@@ -178,6 +179,7 @@ fun CategoryTab(
                             .nestedScroll(scrollBehavior.nestedScrollConnection),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         contentPadding = contentPadding,
+                        flingBehavior = rememberCOUIFlingBehavior(),
                     ) {
                         // 子分类取自小米分类体系；华为只有单一应用榜
                         if (hasAppSubCategories) {
@@ -230,12 +232,12 @@ fun CategoryTab(
                             item(key = "error") {
                                 Text(
                                     text = state.errorMessage,
-                                    color = MiuixTheme.colorScheme.onErrorContainer,
+                                    color = COUITheme.colorScheme.error,
                                     modifier = Modifier.padding(horizontal = 4.dp),
                                 )
                                 Text(
                                     text = retryText,
-                                    color = MiuixTheme.colorScheme.primary,
+                                    color = COUITheme.colorScheme.primary,
                                     modifier = Modifier
                                         .padding(horizontal = 4.dp, vertical = 8.dp)
                                         .clickable { viewModel.refresh(category) },
@@ -245,7 +247,7 @@ fun CategoryTab(
                             item(key = "empty") {
                                 Text(
                                     text = noResults,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    color = COUITheme.colorScheme.labelSecondaryVariant,
                                     modifier = Modifier.padding(horizontal = 4.dp),
                                 )
                             }
@@ -303,11 +305,11 @@ private fun <T> SelectionChips(
             val isSelected = item == selected
             Text(
                 text = label(item),
-                style = MiuixTheme.textStyles.body1,
-                color = if (isSelected) MiuixTheme.colorScheme.onPrimary else MiuixTheme.colorScheme.onSurface,
+                style = COUITheme.textStyles.bodyXL,
+                color = if (isSelected) COUITheme.colorScheme.onPrimary else COUITheme.colorScheme.labelPrimary,
                 modifier = Modifier
                     .squircleSurface(
-                        color = if (isSelected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.surfaceContainer,
+                        color = if (isSelected) COUITheme.colorScheme.primary else COUITheme.colorScheme.cardBackground,
                         cornerRadius = 14.dp,
                     )
                     .clickable { onSelect(item) }

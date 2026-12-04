@@ -84,19 +84,20 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.InputField
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.InputField
+import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
+import io.github.suqi8.coui.kmp.basic.Scaffold
+import io.github.suqi8.coui.kmp.basic.ScrollBehavior
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.blur.layerBackdrop
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.Close
+import io.github.suqi8.coui.kmp.squircle.squircleSurface
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.utils.overScrollVertical
+import io.github.suqi8.coui.kmp.utils.rememberCOUIFlingBehavior
+import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
@@ -144,7 +145,7 @@ fun SearchTab(
         if (state.searchEpoch > 0) listState.scrollToItem(0)
     }
 
-    val scrollBehavior = MiuixScrollBehavior()
+    val scrollBehavior = COUIScrollBehavior()
     val isWideScreen = rememberIsWideScreen()
     // 大标题折叠时把搜索框上方 12dp 收到 0；宽屏顶栏不折叠，恒为 0
     val collapsingTopPadding = Modifier.collapsingTopPadding(
@@ -197,7 +198,7 @@ fun SearchTab(
 
     val backdrop = rememberBlurBackdrop()
     val blurActive = backdrop != null
-    val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
+    val barColor = if (blurActive) Color.Transparent else COUITheme.colorScheme.backgroundWithCard
 
     Scaffold(
         topBar = {
@@ -236,7 +237,7 @@ fun SearchTab(
                                 Text(
                                     text = stringResource(Res.string.cancel),
                                     fontWeight = FontWeight.Bold,
-                                    color = MiuixTheme.colorScheme.primary,
+                                    color = COUITheme.colorScheme.primary,
                                     modifier = Modifier
                                         .padding(start = 4.dp, end = 16.dp)
                                         .padding(bottom = 6.dp).then(collapsingTopPadding)
@@ -321,6 +322,7 @@ private fun SearchResultsList(
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = contentPadding,
+        flingBehavior = rememberCOUIFlingBehavior(),
     ) {
         // Compact spinner only for a re-search (results present) — a fresh search uses the centered
         // full-screen one; the gate also prevents a stray spinner mid-Crossfade (loading true, no results).
@@ -329,7 +331,7 @@ private fun SearchResultsList(
             item(key = "error") {
                 Text(
                     state.errorMessage,
-                    color = MiuixTheme.colorScheme.onErrorContainer,
+                    color = COUITheme.colorScheme.error,
                     modifier = Modifier.padding(horizontal = 4.dp)
                 )
             }
@@ -337,7 +339,7 @@ private fun SearchResultsList(
             item(key = "empty") {
                 Text(
                     noResults,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    color = COUITheme.colorScheme.labelSecondaryVariant,
                     modifier = Modifier.padding(horizontal = 4.dp)
                 )
             }
@@ -353,13 +355,13 @@ private fun SearchResultsList(
                     ) {
                         Text(
                             stringResource(Res.string.search_history),
-                            style = MiuixTheme.textStyles.title4,
+                            style = COUITheme.textStyles.headlineS,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
                             text = stringResource(Res.string.clear_history),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.primary,
+                            style = COUITheme.textStyles.bodyM,
+                            color = COUITheme.colorScheme.primary,
                             modifier = Modifier.clickable(
                                 interactionSource = null,
                                 indication = null,
@@ -377,7 +379,7 @@ private fun SearchResultsList(
                             Box(
                                 modifier = Modifier
                                     .squircleSurface(
-                                        color = MiuixTheme.colorScheme.surfaceContainer,
+                                        color = COUITheme.colorScheme.cardBackground,
                                         cornerRadius = 14.dp,
                                     )
                                     .combinedClickable(
@@ -389,16 +391,16 @@ private fun SearchResultsList(
                                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Text(item, style = MiuixTheme.textStyles.body1)
+                                    Text(item, style = COUITheme.textStyles.bodyXL)
                                     AnimatedVisibility(
                                         visible = selected,
                                         enter = expandHorizontally(expandFrom = Alignment.Start) + fadeIn(),
                                         exit = shrinkHorizontally(shrinkTowards = Alignment.Start) + fadeOut(),
                                     ) {
                                         Icon(
-                                            imageVector = MiuixIcons.Close,
+                                            imageVector = COUIIcons.Close,
                                             contentDescription = null,
-                                            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                            tint = COUITheme.colorScheme.labelSecondaryVariant,
                                             modifier = Modifier
                                                 .clickable(
                                                     interactionSource = null,

@@ -1,4 +1,4 @@
-﻿package top.app.market.ui.component
+package top.app.market.ui.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -18,11 +18,11 @@ import top.app.market.resources.confirm
 import top.app.market.resources.theme_page_scale
 import top.app.market.resources.theme_page_scale_range
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.suqi8.coui.kmp.basic.ButtonDefaults
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.basic.TextField
+import io.github.suqi8.coui.kmp.overlay.OverlayDialog
+import io.github.suqi8.coui.kmp.theme.COUITheme
 
 @Composable
 fun ScaleDialog(
@@ -37,6 +37,9 @@ fun ScaleDialog(
         summary = stringResource(Res.string.theme_page_scale_range),
         onDismissRequest = onDismissRequest,
     ) {
+        androidx.compose.foundation.layout.Column(
+            modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+        ) {
         var text by remember(show) { mutableStateOf((scaleProvider() * 100).toInt().toString()) }
         TextField(
             modifier = Modifier.padding(bottom = 16.dp),
@@ -46,7 +49,7 @@ fun ScaleDialog(
                 Text(
                     text = "%",
                     modifier = Modifier.padding(horizontal = 16.dp),
-                    color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                    color = COUITheme.colorScheme.labelTertiary,
                 )
             },
             onValueChange = { newValue ->
@@ -71,6 +74,7 @@ fun ScaleDialog(
                     onDismissRequest()
                 },
             )
+        }
         }
     }
 }

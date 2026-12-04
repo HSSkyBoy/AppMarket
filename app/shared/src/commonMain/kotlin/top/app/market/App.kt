@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -62,15 +63,15 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.ColorSchemeMode
-import top.yukonga.miuix.kmp.theme.LocalContentColor
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.theme.ThemeController
-import top.yukonga.miuix.kmp.theme.ThemeColorSpec as MiuixColorSpec
-import top.yukonga.miuix.kmp.theme.ThemePaletteStyle as MiuixPaletteStyle
-import top.yukonga.miuix.kmp.window.WindowDialog
+import io.github.suqi8.coui.kmp.basic.ButtonDefaults
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.theme.ColorSchemeMode
+import io.github.suqi8.coui.kmp.theme.LocalContentColor
+import io.github.suqi8.coui.kmp.theme.ThemeController
+import io.github.suqi8.coui.kmp.theme.ThemeColorSpec as COUIColorSpec
+import io.github.suqi8.coui.kmp.theme.ThemePaletteStyle as COUIPaletteStyle
+import io.github.suqi8.coui.kmp.window.WindowDialog
 
 @Composable
 fun App(
@@ -138,19 +139,19 @@ fun App(
             ThemeColorMode.DARK -> ColorSchemeMode.MonetDark
         }
         val paletteStyle = when (themePaletteStyle) {
-            ThemePaletteStyle.TONAL_SPOT -> MiuixPaletteStyle.TonalSpot
-            ThemePaletteStyle.NEUTRAL -> MiuixPaletteStyle.Neutral
-            ThemePaletteStyle.VIBRANT -> MiuixPaletteStyle.Vibrant
-            ThemePaletteStyle.EXPRESSIVE -> MiuixPaletteStyle.Expressive
-            ThemePaletteStyle.RAINBOW -> MiuixPaletteStyle.Rainbow
-            ThemePaletteStyle.FRUIT_SALAD -> MiuixPaletteStyle.FruitSalad
-            ThemePaletteStyle.MONOCHROME -> MiuixPaletteStyle.Monochrome
-            ThemePaletteStyle.FIDELITY -> MiuixPaletteStyle.Fidelity
-            ThemePaletteStyle.CONTENT -> MiuixPaletteStyle.Content
+            ThemePaletteStyle.TONAL_SPOT -> COUIPaletteStyle.TonalSpot
+            ThemePaletteStyle.NEUTRAL -> COUIPaletteStyle.Neutral
+            ThemePaletteStyle.VIBRANT -> COUIPaletteStyle.Vibrant
+            ThemePaletteStyle.EXPRESSIVE -> COUIPaletteStyle.Expressive
+            ThemePaletteStyle.RAINBOW -> COUIPaletteStyle.Rainbow
+            ThemePaletteStyle.FRUIT_SALAD -> COUIPaletteStyle.FruitSalad
+            ThemePaletteStyle.MONOCHROME -> COUIPaletteStyle.Monochrome
+            ThemePaletteStyle.FIDELITY -> COUIPaletteStyle.Fidelity
+            ThemePaletteStyle.CONTENT -> COUIPaletteStyle.Content
         }
         val colorSpec = when (themeColorSpec) {
-            ThemeColorSpec.SPEC_2021 -> MiuixColorSpec.Spec2021
-            ThemeColorSpec.SPEC_2025 -> MiuixColorSpec.Spec2025
+            ThemeColorSpec.SPEC_2021 -> COUIColorSpec.Spec2021
+            ThemeColorSpec.SPEC_2025 -> COUIColorSpec.Spec2025
         }
         return@remember when (themeColorSource) {
             ThemeColorSource.DEFAULT -> ThemeController(
@@ -179,21 +180,27 @@ fun App(
         val themeColors = if (amoledDark && themeIsDark) {
             baseColors.copy(
                 background = Color.Black,
-                surface = Color.Black,
-                surfaceContainer = Color.Black,
-                surfaceContainerHigh = Color(0xFF0C0C0C),
-                surfaceContainerHighest = Color(0xFF151515),
+                backgroundWithCard = Color.Black,
+                backgroundElevated = Color.Black,
+                backgroundElevatedWithCard = Color.Black,
+                surface = Color(0xFF141414),
+                surfaceWithCard = Color.Black,
+                card = Color(0xFF141414),
+                cardBackground = Color(0xFF121212),
+                surfaceContainerHighest = Color(0xFF1A1A1A),
+                bar = Color.Black,
+                bottomBar = Color.Black,
             )
         } else {
             baseColors
         }
-        MiuixTheme(colors = themeColors) {
+        COUITheme(colors = themeColors) {
             val systemDensity = LocalDensity.current
             val scaledDensity = remember(systemDensity, pageScale) {
                 Density(systemDensity.density * pageScale, systemDensity.fontScale)
             }
             CompositionLocalProvider(
-                LocalContentColor provides MiuixTheme.colorScheme.onBackground,
+                LocalContentColor provides COUITheme.colorScheme.labelPrimary,
                 LocalStripAppNameSubtitle provides stripAppNameSubtitle,
                 LocalDensity provides scaledDensity,
                 LocalEnableBlur provides enableBlur,
@@ -248,6 +255,7 @@ private fun InstallFailureDialog(
         onDismissRequest = onDismiss,
     ) {
         Column(
+            modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             SelectionContainer(
@@ -258,7 +266,7 @@ private fun InstallFailureDialog(
             ) {
                 Text(
                     text = message,
-                    color = MiuixTheme.colorScheme.onSurface,
+                    color = COUITheme.colorScheme.labelPrimary,
                 )
             }
             AppTextButton(
@@ -282,10 +290,13 @@ private fun UnknownSourcesPermissionDialog(
         title = stringResource(Res.string.install_permission_title),
         onDismissRequest = onDismiss,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             Text(
                 text = stringResource(Res.string.install_permission_message),
-                color = MiuixTheme.colorScheme.onSurface,
+                color = COUITheme.colorScheme.labelPrimary,
             )
             Row(modifier = Modifier.fillMaxWidth()) {
                 AppTextButton(

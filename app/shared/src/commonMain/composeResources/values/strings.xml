@@ -116,7 +116,7 @@
     <string name="theme_dark_mode_light">Light</string>
     <string name="theme_dark_mode_dark">Dark</string>
     <string name="theme_color_source_default">Default colors</string>
-    <string name="theme_color_source_default_summary">Use the built-in Miuix palette</string>
+    <string name="theme_color_source_default_summary">Use the built-in COUI palette</string>
     <string name="theme_color_source_monet">Dynamic color (Monet)</string>
     <string name="theme_color_source_monet_summary">Follow the system wallpaper colors</string>
     <string name="theme_color_source_custom">Custom color</string>

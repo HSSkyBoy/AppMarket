@@ -42,13 +42,13 @@ import top.app.market.resources.Res
 import top.app.market.resources.cancel
 import top.app.market.resources.confirm
 import top.app.market.resources.theme_accent_default
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.squircle.squircleBackground
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
+import io.github.suqi8.coui.kmp.basic.ButtonDefaults
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.squircle.squircleBackground
+import io.github.suqi8.coui.kmp.squircle.squircleBorder
+import io.github.suqi8.coui.kmp.squircle.squircleClip
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.window.WindowDialog
 
 private val PRESET_COLORS = listOf(
     0xFF5B7CFF, 0xFF32ADE6, 0xFF00C8BE, 0xFF34C759, 0xFF7ED321, 0xFFF7B500,
@@ -96,7 +96,7 @@ fun ColorPickerDialog(
                 Spacer(Modifier.width(12.dp))
                 Text(
                     text = "#%06X".format(currentColor.toArgb() and 0xFFFFFF),
-                    color = MiuixTheme.colorScheme.onSurface,
+                    color = COUITheme.colorScheme.labelPrimary,
                 )
             }
             SaturationValuePanel(
@@ -123,7 +123,7 @@ fun ColorPickerDialog(
             )
         }
         Spacer(Modifier.height(16.dp))
-        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
+        Row(modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
             if (onResetRequest != null) {
                 AppTextButton(
                     modifier = Modifier.weight(1f),
@@ -279,7 +279,7 @@ private fun PresetGrid(
                                 if (selected) {
                                     Modifier.squircleBorder(
                                         width = 2.dp,
-                                        color = MiuixTheme.colorScheme.primary,
+                                        color = COUITheme.colorScheme.primary,
                                         cornerRadius = 100.dp,
                                     )
                                 } else {

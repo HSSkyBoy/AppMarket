@@ -8,15 +8,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import top.app.market.ui.theme.LocalEnableBlur
-import top.yukonga.miuix.kmp.blur.BlendColorEntry
-import top.yukonga.miuix.kmp.blur.BlurColors
-import top.yukonga.miuix.kmp.blur.LayerBackdrop
-import top.yukonga.miuix.kmp.blur.ProgressiveBlur
-import top.yukonga.miuix.kmp.blur.isRuntimeShaderSupported
-import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.blur.textureBlur
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.suqi8.coui.kmp.blur.BlendColorEntry
+import io.github.suqi8.coui.kmp.blur.BlurColors
+import io.github.suqi8.coui.kmp.blur.LayerBackdrop
+import io.github.suqi8.coui.kmp.blur.ProgressiveBlur
+import io.github.suqi8.coui.kmp.blur.isRuntimeShaderSupported
+import io.github.suqi8.coui.kmp.blur.progressiveTextureBlur
+import io.github.suqi8.coui.kmp.blur.rememberLayerBackdrop
+import io.github.suqi8.coui.kmp.blur.textureBlur
+import io.github.suqi8.coui.kmp.theme.COUITheme
 
 @Composable
 fun Modifier.defaultBlurEffect(
@@ -27,7 +27,7 @@ fun Modifier.defaultBlurEffect(
     blurRadius = 25f,
     colors = BlurColors(
         blendColors = listOf(
-            BlendColorEntry(color = MiuixTheme.colorScheme.surface.copy(0.8f)),
+            BlendColorEntry(color = COUITheme.colorScheme.backgroundWithCard.copy(0.8f)),
         ),
     ),
 )
@@ -42,7 +42,7 @@ fun Modifier.progressiveBarBlur(
     gradient = ProgressiveBlur.Top.copy(curve = 2.2f),
     colors = BlurColors(
         blendColors = listOf(
-            BlendColorEntry(color = MiuixTheme.colorScheme.surface.copy(0.3f)),
+            BlendColorEntry(color = COUITheme.colorScheme.backgroundWithCard.copy(0.3f)),
         ),
     ),
 )
@@ -57,7 +57,7 @@ fun Modifier.progressiveBottomBarBlur(
     gradient = ProgressiveBlur.Bottom.copy(curve = 2.2f),
     colors = BlurColors(
         blendColors = listOf(
-            BlendColorEntry(color = MiuixTheme.colorScheme.surface.copy(0.3f)),
+            BlendColorEntry(color = COUITheme.colorScheme.backgroundWithCard.copy(0.3f)),
         ),
     ),
 )
@@ -71,7 +71,7 @@ fun rememberBlurEnabled(): State<Boolean> {
 @Composable
 fun rememberBlurBackdrop(): LayerBackdrop? {
     if (!rememberBlurEnabled().value || !isRuntimeShaderSupported()) return null
-    val surfaceColor = MiuixTheme.colorScheme.surface
+    val surfaceColor = COUITheme.colorScheme.backgroundWithCard
     return rememberLayerBackdrop {
         drawRect(surfaceColor)
         drawContent()

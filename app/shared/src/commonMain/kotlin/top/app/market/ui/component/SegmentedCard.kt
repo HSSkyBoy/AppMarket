@@ -10,14 +10,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.theme.LocalContentColor
+import io.github.suqi8.coui.kmp.basic.CardDefaults
+import io.github.suqi8.coui.kmp.squircle.squircleSurface
+import io.github.suqi8.coui.kmp.theme.LocalContentColor
 
 /**
  * One slice of a visual card that has been split into independent lazy items: the first
  * segment carries the top corners, the last one the bottom corners, and middle segments a
- * plain background, so consecutive items read as a single [top.yukonga.miuix.kmp.basic.Card].
+ * plain background, so consecutive items read as a single [io.github.suqi8.coui.kmp.basic.Card].
  * Splitting keeps composition/measure incremental per row instead of one big card item.
  *
  * Uses [squircleSurface] (not `squircleBackground`) so full-row click indication is masked

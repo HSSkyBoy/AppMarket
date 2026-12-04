@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -35,10 +36,10 @@ import top.app.market.resources.clipboard_link_title
 import top.app.market.resources.open
 import top.app.market.ui.component.AppTextButton
 import top.app.market.ui.util.appSourceLabel
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
+import io.github.suqi8.coui.kmp.basic.ButtonDefaults
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.window.WindowDialog
 
 /**
  * 窗口获得焦点时读取剪贴板（Android 10 起只有获得焦点的窗口才能读），
@@ -74,14 +75,17 @@ internal fun ClipboardLinkPrompt(onOpen: (MarketLink) -> Unit) {
         val sourceName = link.source?.let { appSourceLabel(it) }
             ?: stringResource(Res.string.clipboard_link_generic_source)
         val target = link.packageName.ifBlank { "#${link.storeAppId}" }
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             Text(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = 320.dp)
                     .verticalScroll(rememberScrollState()),
                 text = stringResource(Res.string.clipboard_link_message, sourceName, target),
-                color = MiuixTheme.colorScheme.onSurface,
+                color = COUITheme.colorScheme.labelPrimary,
             )
             Row(modifier = Modifier.fillMaxWidth()) {
                 AppTextButton(

@@ -76,19 +76,19 @@ import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.viewmodel.InstallerPickerTarget
 import top.app.market.viewmodel.InstallerSettingsViewModel
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
-import top.yukonga.miuix.kmp.preference.RadioButtonLocation
-import top.yukonga.miuix.kmp.preference.RadioButtonPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
-import top.yukonga.miuix.kmp.window.WindowDialog
+import io.github.suqi8.coui.kmp.basic.ButtonDefaults
+import io.github.suqi8.coui.kmp.basic.Card
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.basic.TextField
+import io.github.suqi8.coui.kmp.preference.ArrowPreference
+import io.github.suqi8.coui.kmp.preference.OverlayDropdownPreference
+import io.github.suqi8.coui.kmp.preference.RadioButtonLocation
+import io.github.suqi8.coui.kmp.preference.RadioButtonPreference
+import io.github.suqi8.coui.kmp.preference.SwitchPreference
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.utils.overScrollVertical
+import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
+import io.github.suqi8.coui.kmp.window.WindowDialog
 
 @Composable
 fun InstallerSettingsScreen(
@@ -326,7 +326,7 @@ fun InstallerSettingsScreen(
                 Text(
                     text = stringResource(Res.string.installer_none),
                     modifier = Modifier.padding(horizontal = 24.dp),
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    color = COUITheme.colorScheme.labelSecondaryVariant,
                 )
             } else {
                 LazyColumn(
@@ -350,7 +350,7 @@ fun InstallerSettingsScreen(
             AppTextButton(
                 text = stringResource(Res.string.cancel),
                 onClick = viewModel::dismissThirdPartyInstallerPicker,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
             )
         }
     }
@@ -365,7 +365,7 @@ fun InstallerSettingsScreen(
             onDismissRequest = viewModel::dismissCustomAttributionDialog,
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp).padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 TextField(

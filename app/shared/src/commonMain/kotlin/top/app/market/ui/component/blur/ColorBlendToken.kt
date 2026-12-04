@@ -1,8 +1,8 @@
 ﻿package top.app.market.ui.component.blur
 
 import androidx.compose.ui.graphics.Color
-import top.yukonga.miuix.kmp.blur.BlendColorEntry
-import top.yukonga.miuix.kmp.blur.BlurBlendMode
+import io.github.suqi8.coui.kmp.blur.BlendColorEntry
+import io.github.suqi8.coui.kmp.blur.BlurBlendMode
 
 internal object ColorBlendToken {
 

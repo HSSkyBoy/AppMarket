@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
@@ -21,9 +22,9 @@ import top.app.market.resources.update_dialog_title
 import top.app.market.resources.update_download_mirror
 import top.app.market.resources.update_download_official
 import top.app.market.resources.update_later
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.window.WindowDialog
 
 @Composable
 fun AppUpdateDialog(
@@ -39,6 +40,7 @@ fun AppUpdateDialog(
         onDismissRequest = onDismiss,
     ) {
         Column(
+            modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             SelectionContainer(
@@ -49,7 +51,7 @@ fun AppUpdateDialog(
             ) {
                 Text(
                     text = releaseInfo.releaseNotes.ifBlank { stringResource(Res.string.update_default_release_notes) },
-                    color = MiuixTheme.colorScheme.onSurface,
+                    color = COUITheme.colorScheme.labelPrimary,
                     fontSize = 14.sp,
                 )
             }

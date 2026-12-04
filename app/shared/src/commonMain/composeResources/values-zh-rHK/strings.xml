@@ -106,7 +106,7 @@
     <string name="theme_dark_mode_light">淺色</string>
     <string name="theme_dark_mode_dark">深色</string>
     <string name="theme_color_source_default">預設配色</string>
-    <string name="theme_color_source_default_summary">用內置嘅 Miuix 配色</string>
+    <string name="theme_color_source_default_summary">用內置嘅 COUI 配色</string>
     <string name="theme_color_source_monet">動態取色 (Monet)</string>
     <string name="theme_color_source_monet_summary">跟住系統桌布取色</string>
     <string name="theme_color_source_custom">自訂取色</string>
