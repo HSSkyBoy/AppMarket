@@ -1,7 +1,8 @@
-﻿package top.app.market.data.repository
+package top.app.market.data.repository
 
 import top.app.market.data.remote.wandoujia.WandoujiaApi
 import top.app.market.data.remote.wandoujia.wandoujiaDownloadMeta
+import top.app.market.domain.exception.MarketException
 import top.app.market.domain.model.download.DownloadMeta
 import top.app.market.domain.model.market.AppDetail
 import top.app.market.domain.model.market.HistoricalVersion
@@ -38,7 +39,10 @@ internal class WandoujiaRepositoryImpl(
         packageName: String,
         offset: Int,
     ): HistoricalVersionPage = withContext(Dispatchers.Default) {
-        api.historicalVersions(appId, packageName, offset)
+        val resolvedId = resolveWandoujiaHistoryAppId(appId, packageName) { query ->
+            api.search(query, 0)
+        }
+        api.historicalVersions(resolvedId, packageName, offset)
     }
 
     override fun historicalDownloadMeta(version: HistoricalVersion): DownloadMeta =
@@ -53,4 +57,19 @@ internal class WandoujiaRepositoryImpl(
             downloadUrl = version.downloadUrl,
             fallbackSize = version.size,
         )
+}
+
+internal suspend fun resolveWandoujiaHistoryAppId(
+    appId: Long,
+    packageName: String,
+    searchByPackage: suspend (String) -> SearchPage,
+): Long {
+    if (appId > 0L) return appId
+    val normalized = packageName.trim()
+    if (normalized.isEmpty()) throw MarketException("豌豆荚未收录该应用")
+    return searchByPackage(normalized).items
+        .firstOrNull { it.packageName.equals(normalized, ignoreCase = true) }
+        ?.appId
+        ?.takeIf { it > 0L }
+        ?: throw MarketException("豌豆荚未收录该应用")
 }

@@ -113,6 +113,7 @@ import top.app.market.resources.app_size
 import top.app.market.resources.app_update_time
 import top.app.market.resources.app_version
 import top.app.market.resources.cancel_download
+import top.app.market.resources.change_log
 import top.app.market.resources.comments_and_scores
 import top.app.market.resources.date_full
 import top.app.market.resources.download_count
@@ -572,7 +573,7 @@ private fun AppDetailContent(
         }
 
         val showPromotionsSection = showPromotions && current.promotions.isNotEmpty()
-        if (isPlaceholder || showPromotionsSection || current.videos.isNotEmpty() || current.screenshots.isNotEmpty() || introduction.isNotBlank()) {
+        if (isPlaceholder || showPromotionsSection || current.videos.isNotEmpty() || current.screenshots.isNotEmpty() || introduction.isNotBlank() || current.changeLog.isNotBlank()) {
             item(key = "preview") {
                 PreviewAndIntroductionSection(
                     current = current,
@@ -633,7 +634,7 @@ private fun AppDetailContent(
                                 onValueClick = { uriHandler.openUri(current.privacyUrl) },
                             )
                         }
-                        if (current.app.source == AppSource.WANDOUJIA) {
+                        if (current.app.packageName.isNotBlank()) {
                             InfoLine(
                                 label = historicalVersionsLabel,
                                 value = historicalVersionsSummary,
@@ -1060,10 +1061,22 @@ private fun PreviewAndIntroductionSection(
                         }
                     }
                 } else {
-                    IntroductionSummary(
+                    CollapsibleTextCard(
                         text = introduction,
                     )
                 }
+            }
+        }
+
+        if (current.changeLog.isNotBlank()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SmallTitle(
+                    text = stringResource(Res.string.change_log),
+                    insideMargin = PaddingValues(horizontal = 28.dp, vertical = 0.dp),
+                )
+                CollapsibleTextCard(
+                    text = current.changeLog,
+                )
             }
         }
     }
@@ -1309,7 +1322,7 @@ private fun DrawScope.drawPromotionBackground(painter: Painter) {
 }
 
 @Composable
-private fun IntroductionSummary(
+private fun CollapsibleTextCard(
     text: String,
 ) {
     var expanded by remember(text) { mutableStateOf(false) }

@@ -1,4 +1,4 @@
-﻿package top.app.market.viewmodel
+package top.app.market.viewmodel
 
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
@@ -36,15 +36,18 @@ class HistoricalVersionsViewModel(
     val downloadStates: StateFlow<Map<DownloadTaskKey, DownloadState>> = downloads.taskStates
 
     private var loadedKey: Pair<Long, String>? = null
+    private var resolvedAppId: Long = 0L
 
     fun load(appId: Long, packageName: String) {
         val key = appId to packageName
         if (loadedKey == key || _uiState.value.loading && loadedKey != null) return
         loadedKey = key
+        resolvedAppId = appId
         _uiState.value = HistoricalVersionsUiState()
         viewModelScope.launch {
             runCatchingCancellable { wandoujia.historicalVersions(appId, packageName, offset = 0) }
                 .onSuccess { page ->
+                    resolvedAppId = page.items.firstOrNull()?.appId?.takeIf { it > 0L } ?: appId
                     _uiState.update {
                         it.copy(
                             loading = false,
@@ -64,9 +67,10 @@ class HistoricalVersionsViewModel(
     fun loadMore(appId: Long, packageName: String) {
         val offset = _uiState.value.nextOffset ?: return
         if (_uiState.value.loading || _uiState.value.loadingMore) return
+        val targetAppId = resolvedAppId.takeIf { it > 0L } ?: appId
         _uiState.update { it.copy(loadingMore = true, errorMessage = "") }
         viewModelScope.launch {
-            runCatchingCancellable { wandoujia.historicalVersions(appId, packageName, offset) }
+            runCatchingCancellable { wandoujia.historicalVersions(targetAppId, packageName, offset) }
                 .onSuccess { page ->
                     _uiState.update { state ->
                         val known = state.items.asSequence().map { it.versionId }.toHashSet()

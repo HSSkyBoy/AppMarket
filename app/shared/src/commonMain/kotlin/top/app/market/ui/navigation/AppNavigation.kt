@@ -142,7 +142,7 @@ fun AppNavigation(
                     onOpenHistory = { app ->
                         navigator.push(
                             Route.HistoricalVersions(
-                                appId = app.appId,
+                                appId = if (app.source == AppSource.WANDOUJIA) app.appId else 0L,
                                 packageName = app.packageName,
                                 displayName = app.displayName,
                             )
