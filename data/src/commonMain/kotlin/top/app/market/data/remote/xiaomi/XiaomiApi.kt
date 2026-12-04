@@ -1,4 +1,4 @@
-﻿package top.app.market.data.remote.xiaomi
+package top.app.market.data.remote.xiaomi
 
 import top.app.market.data.local.PreferencesDataSource
 import top.app.market.data.platform.debugLog
@@ -992,30 +992,7 @@ internal class XiaomiApi(
         return SearchPage(items, hasMore = json.bool("hasMore", items.isNotEmpty()))
     }
 
-    private fun parseCategoryApps(json: JsonObject): SearchPage {
-        val list = json.arr("data") ?: return SearchPage(emptyList(), hasMore = false)
-        val items = (0 until list.len).mapNotNull { i ->
-            val o = list.objAt(i) ?: return@mapNotNull null
-            val pkg = o.str("packageName")
-            if (pkg.isBlank()) return@mapNotNull null
-            MarketAppInfo(
-                appId = o.long("appId"),
-                packageName = pkg,
-                displayName = o.str("displayName", pkg),
-                publisherName = o.str("publisherName"),
-                versionName = "",
-                versionCode = 0L,
-                // 该接口返回 http 明文图标，Android 默认禁止明文流量
-                icon = o.str("icon").replaceFirst("http://", "https://"),
-                apkSize = o.long("apkSize"),
-                // 接口为 10 分制，其余来源为 5 分制
-                ratingScore = o.double("ratingScore") / 2,
-                type = o.str("level1CategoryName"),
-                category = o.str("level2CategoryName", o.str("level1CategoryName")),
-            )
-        }.distinctBy { it.packageName }
-        return SearchPage(items, hasMore = json.bool("hasNext", items.isNotEmpty()))
-    }
+    private fun parseCategoryApps(json: JsonObject): SearchPage = parseXiaomiCategoryApps(json)
 
     private fun parseApps(arr: JsonArray, isSystemApp: Boolean = false): List<MarketAppInfo> {
         val out = mutableListOf<MarketAppInfo>()
@@ -1511,4 +1488,30 @@ internal fun parseDeltaSizeResponse(response: JsonObject): Map<String, Long>? {
             if (packageName.isNotBlank() && size > 0L) put(packageName, size)
         }
     }
+}
+
+internal fun parseXiaomiCategoryApps(json: JsonObject): SearchPage {
+    val list = json.arr("data") ?: return SearchPage(emptyList(), hasMore = false)
+    val items = (0 until list.len).mapNotNull { i ->
+        val o = list.objAt(i) ?: return@mapNotNull null
+        val pkg = o.str("packageName")
+        if (pkg.isBlank()) return@mapNotNull null
+        MarketAppInfo(
+            appId = o.long("appId"),
+            packageName = pkg,
+            displayName = o.str("displayName", pkg),
+            publisherName = o.str("publisherName"),
+            versionName = "",
+            versionCode = 0L,
+            // 该接口返回 http 明文图标，Android 默认禁止明文流量
+            icon = o.str("icon").replaceFirst("http://", "https://"),
+            // app.mi.com/categotyAllListApi 的 apkSize 单位为十进制 KB（bytes / 1000），非字节
+            apkSize = o.long("apkSize").takeIf { it > 0L }?.times(1000L) ?: 0L,
+            // 接口为 10 分制，其余来源为 5 分制
+            ratingScore = o.double("ratingScore") / 2,
+            type = o.str("level1CategoryName"),
+            category = o.str("level2CategoryName", o.str("level1CategoryName")),
+        )
+    }.distinctBy { it.packageName }
+    return SearchPage(items, hasMore = json.bool("hasNext", items.isNotEmpty()))
 }

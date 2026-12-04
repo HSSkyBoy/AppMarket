@@ -1,4 +1,4 @@
-﻿package top.app.market.ui.util
+package top.app.market.ui.util
 
 import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.market.MarketAppInfo
@@ -41,5 +41,14 @@ class FormatTest {
         )
 
         assertEquals("开发者", app.todayAppSummary())
+    }
+
+    @Test
+    fun formatSizeFormatsMbAndGbBoundaries() {
+        assertEquals("", formatSize(0L))
+        assertEquals("36.8MB", formatSize(38_624_000L))
+        assertEquals("646.5MB", formatSize(677_909_000L))
+        assertEquals("1.6GB", formatSize(1_748_020_000L))
+        assertEquals("2.0GB", formatSize(2_111_056_000L))
     }
 }
