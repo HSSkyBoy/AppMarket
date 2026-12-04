@@ -1,4 +1,4 @@
-﻿package top.app.market.platform
+package top.app.market.platform
 
 import coil3.PlatformContext
 import coil3.disk.DiskCache
@@ -10,3 +10,5 @@ internal actual fun imageDiskCache(context: PlatformContext): DiskCache? = DiskC
     .directory(File(System.getProperty("user.home"), ".app-market/image_cache").toOkioPath())
     .maxSizeBytes(256L * 1024 * 1024)
     .build()
+
+internal actual fun coil3.ComponentRegistry.Builder.registerPlatformImageFetchers() = Unit

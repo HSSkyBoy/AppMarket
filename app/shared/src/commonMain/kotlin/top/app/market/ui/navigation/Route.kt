@@ -1,4 +1,4 @@
-﻿package top.app.market.ui.navigation
+package top.app.market.ui.navigation
 
 import top.app.market.domain.model.market.AppSource
 import kotlinx.serialization.Serializable
@@ -45,6 +45,9 @@ sealed interface Route : NavKey {
 
     @Serializable
     data object DownloadingApps : Route
+
+    @Serializable
+    data object InstalledApps : Route
 
     @Serializable
     data object InstallerSettings : Route

@@ -42,6 +42,8 @@ import top.app.market.resources.device_profile
 import top.app.market.resources.device_profile_summary
 import top.app.market.resources.downloading_apps
 import top.app.market.resources.downloading_apps_summary
+import top.app.market.resources.installed_apps
+import top.app.market.resources.installed_apps_summary
 import top.app.market.resources.filter_quick_games
 import top.app.market.resources.filter_quick_games_summary
 import top.app.market.resources.filter_reservation_apps
@@ -205,6 +207,7 @@ fun SettingsTab(
     onNavigateUpdateHistory: () -> Unit,
     onNavigateSavedPackages: () -> Unit,
     onNavigateDownloadingApps: () -> Unit,
+    onNavigateInstalledApps: () -> Unit = {},
     onNavigateAbout: () -> Unit,
     onNavigateTheme: () -> Unit,
 ) {
@@ -285,6 +288,7 @@ fun SettingsTab(
         onNavigateUpdateHistory = onNavigateUpdateHistory,
         onNavigateSavedPackages = onNavigateSavedPackages,
         onNavigateDownloadingApps = onNavigateDownloadingApps,
+        onNavigateInstalledApps = onNavigateInstalledApps,
         onNavigateAbout = onNavigateAbout,
         onNavigateTheme = onNavigateTheme,
     )
@@ -520,6 +524,13 @@ fun SettingsTab(
                             summary = stringResource(Res.string.downloading_apps_summary),
                             onClick = onNavigateDownloadingApps,
                         )
+                        if (appManagementSupported) {
+                            ArrowPreference(
+                                title = stringResource(Res.string.installed_apps),
+                                summary = stringResource(Res.string.installed_apps_summary),
+                                onClick = onNavigateInstalledApps,
+                            )
+                        }
                         if (installerState.installationSupported) {
                             ArrowPreference(
                                 title = stringResource(Res.string.saved_packages),
@@ -736,6 +747,7 @@ private fun settingsSearchEntries(
     onNavigateUpdateHistory: () -> Unit,
     onNavigateSavedPackages: () -> Unit,
     onNavigateDownloadingApps: () -> Unit,
+    onNavigateInstalledApps: () -> Unit,
     onNavigateAbout: () -> Unit,
     onNavigateTheme: () -> Unit,
 ): List<SettingsSearchEntry> {
@@ -961,6 +973,15 @@ private fun settingsSearchEntries(
                     onClick = onNavigateSavedPackages,
                 )
             )
+            if (appManagementSupported) {
+                add(
+                    SettingsSearchEntry.Link(
+                        title = stringResource(Res.string.installed_apps),
+                        summary = stringResource(Res.string.installed_apps_summary),
+                        onClick = onNavigateInstalledApps,
+                    )
+                )
+            }
             add(
                 SettingsSearchEntry.Link(
                     title = stringResource(Res.string.installer_section),

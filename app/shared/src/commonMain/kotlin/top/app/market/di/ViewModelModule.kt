@@ -6,6 +6,7 @@ import top.app.market.viewmodel.AppUpdateViewModel
 import top.app.market.viewmodel.CategoryViewModel
 import top.app.market.viewmodel.DeviceProfileViewModel
 import top.app.market.viewmodel.DownloadingAppsViewModel
+import top.app.market.viewmodel.InstalledAppsViewModel
 import top.app.market.viewmodel.HistoricalVersionsViewModel
 import top.app.market.viewmodel.IgnoredAppsViewModel
 import top.app.market.viewmodel.InstallerSettingsViewModel
@@ -27,6 +28,7 @@ val viewModelModule = module {
     viewModelOf(::SearchViewModel)
     viewModelOf(::SavedPackagesViewModel)
     viewModelOf(::DownloadingAppsViewModel)
+    viewModelOf(::InstalledAppsViewModel)
     viewModelOf(::ManualUpdateViewModel)
     viewModelOf(::InstallerSettingsViewModel)
     viewModelOf(::IgnoredAppsViewModel)

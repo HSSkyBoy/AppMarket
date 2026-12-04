@@ -372,4 +372,12 @@
     <string name="update_download_official">官方下載</string>
     <string name="update_later">稍後先</string>
     <string name="update_default_release_notes">修復已知問題並優化體驗</string>
+    <string name="installed_apps">已安裝應用程式</string>
+    <string name="installed_apps_summary">瀏覽、開啟或解除安裝已安裝的應用程式</string>
+    <string name="installed_apps_search_hint">搜尋應用程式名稱或套件名稱</string>
+    <string name="installed_apps_empty">沒有符合的應用程式</string>
+    <string name="installed_apps_count">共 %d 個應用程式</string>
+    <string name="copy_package_name">複製套件名稱</string>
+    <string name="package_name_copied">已複製套件名稱</string>
+    <string name="uninstall">解除安裝</string>
 </resources>

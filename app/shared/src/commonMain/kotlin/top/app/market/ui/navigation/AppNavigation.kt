@@ -19,6 +19,7 @@ import top.app.market.ui.screen.DeviceProfileScreen
 import top.app.market.ui.screen.DownloadingAppsScreen
 import top.app.market.ui.screen.HistoricalVersionsScreen
 import top.app.market.ui.screen.IgnoredAppsScreen
+import top.app.market.ui.screen.InstalledAppsScreen
 import top.app.market.ui.screen.InstallerSettingsScreen
 import top.app.market.ui.screen.ManualUpdateScreen
 import top.app.market.ui.screen.SavedPackagesScreen
@@ -31,6 +32,7 @@ import top.app.market.viewmodel.DeviceProfileViewModel
 import top.app.market.viewmodel.DownloadingAppsViewModel
 import top.app.market.viewmodel.HistoricalVersionsViewModel
 import top.app.market.viewmodel.IgnoredAppsViewModel
+import top.app.market.viewmodel.InstalledAppsViewModel
 import top.app.market.viewmodel.InstallerSettingsViewModel
 import top.app.market.viewmodel.ManualUpdateViewModel
 import top.app.market.viewmodel.SavedPackagesViewModel
@@ -260,6 +262,14 @@ fun AppNavigation(
             entry<Route.InstallerSettings>(swipeDismiss = swipeBackDirection) {
                 InstallerSettingsScreen(installerSettingsViewModel, onBack = { navigator.pop() })
             }
+            entry<Route.InstalledApps>(swipeDismiss = swipeBackDirection) {
+                val vm = koinViewModel<InstalledAppsViewModel>()
+                InstalledAppsScreen(
+                    viewModel = vm,
+                    onOpenDetail = { pkg, source -> navigator.openInstalledPackageDetail(pkg, source) },
+                    onBack = { navigator.pop() },
+                )
+            }
             entry<Route.About>(swipeDismiss = swipeBackDirection) {
                 val uriHandler = LocalUriHandler.current
                 AboutScreen(
@@ -309,3 +319,18 @@ internal fun Navigator.openMarketLink(link: MarketLink, xiaomiQuery: String? = n
 
 /** 仅凭包名即可加载详情的来源（已用真实请求验证）。 */
 private val PackageResolvableSources = setOf(AppSource.XIAOMI, AppSource.HUAWEI, AppSource.HONOR, AppSource.TAPTAP)
+
+internal fun Navigator.openInstalledPackageDetail(
+    pkg: top.app.market.domain.model.installed.InstalledPackage,
+    preferredSource: AppSource,
+) {
+    val source = preferredSource.takeIf { it in PackageResolvableSources } ?: AppSource.XIAOMI
+    val target = Route.AppDetail(
+        appId = 0L,
+        packageName = pkg.packageName,
+        displayName = pkg.displayName.ifBlank { pkg.packageName },
+        externalQuery = if (source == AppSource.XIAOMI) "id=${pkg.packageName}" else null,
+        source = source,
+    )
+    if (current() != target) push(target)
+}

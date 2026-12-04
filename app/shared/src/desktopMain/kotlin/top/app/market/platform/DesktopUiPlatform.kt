@@ -1,4 +1,4 @@
-﻿package top.app.market.platform
+package top.app.market.platform
 
 import java.awt.Toolkit
 import java.awt.datatransfer.DataFlavor
@@ -23,11 +23,14 @@ class DesktopUiPlatform : UiPlatform {
         return text
     }
 
-    override fun shareText(text: String): ShareResult = runCatching {
+    override fun shareText(text: String): ShareResult =
+        if (copyToClipboard(text)) ShareResult.Copied else ShareResult.Failed
+
+    override fun copyToClipboard(text: String): Boolean = runCatching {
         Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)
         lastClipboardText = text
-        ShareResult.Copied
-    }.getOrDefault(ShareResult.Failed)
+        true
+    }.getOrDefault(false)
 
     override fun showToast(message: String) {
         println("[toast] $message")

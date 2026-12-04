@@ -1,4 +1,4 @@
-﻿package top.app.market.platform
+package top.app.market.platform
 
 import android.content.ClipboardManager
 import android.content.ComponentName
@@ -45,6 +45,21 @@ class AndroidUiPlatform(
             .putExtra(Intent.EXTRA_TEXT, text)
         val chooser = Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return if (runCatching { context.startActivity(chooser) }.isSuccess) ShareResult.Shared else ShareResult.Failed
+    }
+
+    override fun copyToClipboard(text: String): Boolean {
+        val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return false
+        return runCatching {
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText(text, text))
+            true
+        }.getOrDefault(false)
+    }
+
+    override fun uninstallApp(packageName: String): Boolean {
+        if (packageName.isBlank()) return false
+        val intent = Intent(Intent.ACTION_DELETE, Uri.parse("package:$packageName"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return runCatching { context.startActivity(intent) }.isSuccess
     }
 
     override fun showToast(message: String) {
