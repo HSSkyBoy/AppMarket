@@ -95,6 +95,11 @@ fun CategoryTab(
     val dynamicOptions = categorySource == AppSource.OPPO
     val waitingForOptions = dynamicOptions && options[category] == null
     val optionList = options[category].orEmpty()
+    val hasAppSubCategories = category == AppCategory.APPS && !dynamicOptions && categorySource != AppSource.HUAWEI
+    val hasDynamicOptions = dynamicOptions && optionList.isNotEmpty()
+    val hasTapTapRankings = category == AppCategory.GAMES && categorySource == AppSource.TAPTAP
+    val hasXiaomiGameSubCategories = category == AppCategory.GAMES && categorySource == AppSource.XIAOMI
+    val hasFilterBar = hasAppSubCategories || hasDynamicOptions || hasTapTapRankings || hasXiaomiGameSubCategories
 
     // 切到本页（或切换子分类 / 榜单）时才发起首屏请求，避免未访问的页签空耗网络
     LaunchedEffect(category, selection, isCurrentPage) {
@@ -128,8 +133,11 @@ fun CategoryTab(
             top = topPadding + PageVerticalPadding,
             bottom = bottomPadding + PageVerticalPadding,
         )
+        // 有子类目栏时保持栏位常驻，仅在下方刷新应用列表，避免切换子类目时整页闪烁隐藏
+        val showFullScreenLoading = (waitingForOptions && state.errorMessage.isEmpty()) ||
+            (!hasFilterBar && state.loading && state.items.isEmpty())
         Crossfade(
-            targetState = (state.loading && state.items.isEmpty()) || (waitingForOptions && state.errorMessage.isEmpty()),
+            targetState = showFullScreenLoading,
             modifier = Modifier.fillMaxSize().then(backdropModifier),
             label = "category",
         ) { fullScreenLoading ->
@@ -153,7 +161,7 @@ fun CategoryTab(
                         contentPadding = contentPadding,
                     ) {
                         // 子分类取自小米分类体系；华为只有单一应用榜
-                        if (category == AppCategory.APPS && !dynamicOptions && categorySource != AppSource.HUAWEI) {
+                        if (hasAppSubCategories) {
                             item(key = "sub-categories") {
                                 SelectionChips(
                                     items = AppSubCategory.entries,
@@ -164,18 +172,18 @@ fun CategoryTab(
                             }
                         }
                         // 游戏：TapTap 提供榜单，小米提供细分类，华为只有单一游戏榜
-                    if (dynamicOptions && optionList.isNotEmpty()) {
-                        item(key = "options") {
-                            val selectedId = if (category == AppCategory.APPS) selection.appOption else selection.gameOption
-                            SelectionChips(
-                                items = optionList,
-                                selected = optionList.firstOrNull { it.id == selectedId } ?: optionList.first(),
-                                label = { it.name },
-                                onSelect = { viewModel.selectOption(category, it.id) },
-                            )
+                        if (hasDynamicOptions) {
+                            item(key = "options") {
+                                val selectedId = if (category == AppCategory.APPS) selection.appOption else selection.gameOption
+                                SelectionChips(
+                                    items = optionList,
+                                    selected = optionList.firstOrNull { it.id == selectedId } ?: optionList.first(),
+                                    label = { it.name },
+                                    onSelect = { viewModel.selectOption(category, it.id) },
+                                )
+                            }
                         }
-                    }
-                        if (category == AppCategory.GAMES && categorySource == AppSource.TAPTAP) {
+                        if (hasTapTapRankings) {
                             item(key = "rankings") {
                                 SelectionChips(
                                     items = GameRanking.entries,
@@ -185,7 +193,7 @@ fun CategoryTab(
                                 )
                             }
                         }
-                        if (category == AppCategory.GAMES && categorySource == AppSource.XIAOMI) {
+                        if (hasXiaomiGameSubCategories) {
                             item(key = "game-sub-categories") {
                                 SelectionChips(
                                     items = GameSubCategory.entries,
@@ -195,7 +203,11 @@ fun CategoryTab(
                                 )
                             }
                         }
-                        if (state.errorMessage.isNotEmpty()) {
+                        if (state.loading && state.items.isEmpty()) {
+                            item(key = "loading") {
+                                LoadingBox(Modifier.fillParentMaxHeight(0.6f))
+                            }
+                        } else if (state.errorMessage.isNotEmpty()) {
                             item(key = "error") {
                                 Text(
                                     text = state.errorMessage,
