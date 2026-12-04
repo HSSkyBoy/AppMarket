@@ -156,6 +156,19 @@ enum class AppSource(val token: String, val capabilities: SourceCapabilities) {
             supportsUpdates = true,
             supportsBackgroundPrefetch = false,
         ),
+    ),
+    COOLAPK(
+        "coolapk",
+        SourceCapabilities(
+            supportsComments = false,
+            supportsSameDeveloperApps = false,
+            prefersOpenLinkLaunch = false,
+            reportsDeltaSize = false,
+            supportsTodayFeed = false,
+            todayFullCoverOverlay = false,
+            supportsUpdates = false,
+            supportsBackgroundPrefetch = false,
+        ),
     );
 
     companion object {
@@ -168,7 +181,7 @@ enum class AppSource(val token: String, val capabilities: SourceCapabilities) {
         val DefaultCategorySource: AppSource = XIAOMI
 
         /** 提供原生分区内容的来源，仅这些值有意义。 */
-        val CategorySources: List<AppSource> = listOf(XIAOMI, TAPTAP, HUAWEI, OPPO)
+        val CategorySources: List<AppSource> = listOf(XIAOMI, TAPTAP, HUAWEI, OPPO, COOLAPK)
 
         /** 更新来源默认值；须为声明了 [SourceCapabilities.supportsUpdates] 的源。 */
         val DefaultUpdateSource: AppSource = XIAOMI

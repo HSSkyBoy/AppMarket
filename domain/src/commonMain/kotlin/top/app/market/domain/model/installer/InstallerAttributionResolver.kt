@@ -28,6 +28,7 @@ object StorePackageNames {
         AppSource.BOX7723,
         AppSource.FDROID,
         AppSource.GOOGLE_PLAY,
+        AppSource.COOLAPK,
         null -> GOOGLE_PLAY
     }
 }

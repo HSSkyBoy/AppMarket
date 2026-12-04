@@ -100,7 +100,7 @@ fun CategoryTab(
     val dynamicOptions = categorySource == AppSource.OPPO
     val waitingForOptions = dynamicOptions && options[category] == null
     val optionList = options[category].orEmpty()
-    val hasAppSubCategories = category == AppCategory.APPS && !dynamicOptions && categorySource != AppSource.HUAWEI
+    val hasAppSubCategories = category == AppCategory.APPS && !dynamicOptions && categorySource != AppSource.HUAWEI && categorySource != AppSource.COOLAPK
     val hasDynamicOptions = dynamicOptions && optionList.isNotEmpty()
     val hasTapTapRankings = category == AppCategory.GAMES && categorySource == AppSource.TAPTAP
     val hasXiaomiGameSubCategories = category == AppCategory.GAMES && categorySource == AppSource.XIAOMI

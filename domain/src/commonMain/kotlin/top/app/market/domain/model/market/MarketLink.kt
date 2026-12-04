@@ -86,6 +86,7 @@ object MarketLinkParser {
             "samsungapps" -> return AppSource.SAMSUNG
             "taptap" -> return AppSource.TAPTAP
             "wandoujia" -> return AppSource.WANDOUJIA
+            "coolmarket" -> return AppSource.COOLAPK
         }
         if (scheme != "http" && scheme != "https") return null
         return when {
@@ -98,14 +99,15 @@ object MarketLinkParser {
             host.matches("galaxystore.samsung.com", "apps.samsung.com") -> AppSource.SAMSUNG
             host.matches("taptap.cn", "taptap.com", "taptap.io") -> AppSource.TAPTAP
             host.matches("wandoujia.com") -> AppSource.WANDOUJIA
+            host.matches("coolapk.com") -> AppSource.COOLAPK
             else -> null
         }
     }
 
-    /** 不对应已接入商店、但链接里带包名的常见来源（通用 market://、Google Play、酷安）。 */
+    /** 不对应已接入商店、但链接里带包名的常见来源（通用 market://、Google Play）。 */
     private fun ParsedUri.isKnownStoreWithoutSource(): Boolean = when (scheme) {
         "market" -> true
-        "http", "https" -> host.matches("play.google.com", "market.android.com", "coolapk.com")
+        "http", "https" -> host.matches("play.google.com", "market.android.com")
         else -> false
     }
 

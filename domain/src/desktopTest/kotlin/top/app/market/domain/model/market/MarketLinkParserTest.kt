@@ -46,7 +46,7 @@ class MarketLinkParserTest {
         assertLink("https://h5.appstore.vivo.com.cn/#/details?pkgName=com.tencent.mm", "com.tencent.mm", AppSource.VIVO)
         assertLink("https://galaxystore.samsung.com/detail/com.tencent.mm", "com.tencent.mm", AppSource.SAMSUNG)
         assertLink("https://www.wandoujia.com/apps/com.tencent.mm", "com.tencent.mm", AppSource.WANDOUJIA)
-        assertLink("https://www.coolapk.com/apk/com.tencent.mm", "com.tencent.mm", null)
+        assertLink("https://www.coolapk.com/apk/com.tencent.mm", "com.tencent.mm", AppSource.COOLAPK)
     }
 
     @Test

@@ -26,8 +26,11 @@ import top.app.market.data.repository.AnonymousAccountRepositoryImpl
 import top.app.market.data.repository.AppUpdateRepositoryImpl
 import top.app.market.domain.repository.AppUpdateRepository
 import top.app.market.data.repository.Box7723RepositoryImpl
+import top.app.market.data.remote.coolapk.CoolApkApi
 import top.app.market.data.remote.tencent.TencentApi
+import top.app.market.data.repository.CoolApkRepositoryImpl
 import top.app.market.data.repository.TencentRepositoryImpl
+import top.app.market.domain.repository.CoolApkRepository
 import top.app.market.domain.repository.TencentRepository
 import top.app.market.data.remote.googleplay.GooglePlayApi
 import top.app.market.data.remote.googleplay.GooglePlayConfig
@@ -132,6 +135,8 @@ private val commonDataModule = module {
     singleOf(::FDroidRepositoryImpl) { bind<FDroidRepository>() }
     singleOf(::TencentApi)
     singleOf(::TencentRepositoryImpl) { bind<TencentRepository>() }
+    singleOf(::CoolApkApi)
+    singleOf(::CoolApkRepositoryImpl) { bind<CoolApkRepository>() }
     single { GooglePlayConfig() }
     singleOf(::GooglePlaySessionProvider)
     singleOf(::GooglePlayApi)
