@@ -3,6 +3,7 @@ package top.app.market.data.repository
 import top.app.market.domain.model.installed.PackageChange
 import top.app.market.domain.model.installer.InstallerAttributionMode
 import top.app.market.domain.model.installer.InstallerCandidate
+import top.app.market.domain.model.installer.InstallerFallbackMode
 import top.app.market.domain.model.installer.InstallerMode
 import top.app.market.domain.model.installer.SavedPackage
 import top.app.market.domain.repository.InstalledApkHashRepository
@@ -34,6 +35,10 @@ class DesktopInstallerPreferencesRepositoryImpl : InstallerPreferencesRepository
     override suspend fun setMode(mode: InstallerMode) {}
     override suspend fun thirdPartyInstallerPackage(): String = ""
     override suspend fun setThirdPartyInstallerPackage(packageName: String) {}
+    override suspend fun fallbackMode(): InstallerFallbackMode = InstallerFallbackMode.Default
+    override suspend fun setFallbackMode(mode: InstallerFallbackMode) {}
+    override suspend fun fallbackThirdPartyPackage(): String = ""
+    override suspend fun setFallbackThirdPartyPackage(packageName: String) {}
     override suspend fun saveToDownloads(): Boolean = true
     override suspend fun setSaveToDownloads(enabled: Boolean) {}
     override fun userActionNotRequiredConfigurable(): Boolean = false

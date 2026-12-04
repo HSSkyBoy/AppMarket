@@ -1,6 +1,9 @@
 package top.app.market.data.install.backend
 
+import kotlinx.coroutines.CancellationException
+import top.app.market.data.install.InstallPipelineException
 import top.app.market.data.install.backend.root.RootBinderBridge
+import top.app.market.domain.model.install.InstallFailureCode
 import top.app.market.domain.model.installer.InstallerMode
 
 internal class RootInstallerBackend(
@@ -17,9 +20,19 @@ internal class RootInstallerBackend(
                 callerPackageName = callerPackageName,
                 closeAction = bridge::close,
             )
-        } catch (error: Throwable) {
+        } catch (error: CancellationException) {
             bridge.close()
             throw error
+        } catch (error: InstallPipelineException) {
+            bridge.close()
+            throw error
+        } catch (error: Throwable) {
+            bridge.close()
+            throw InstallPipelineException(
+                InstallFailureCode.ROOT_UNAVAILABLE,
+                error.message ?: "Root installer is unavailable",
+                error,
+            )
         }
     }
 }

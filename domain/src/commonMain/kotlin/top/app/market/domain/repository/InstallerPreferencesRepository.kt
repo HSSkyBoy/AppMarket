@@ -1,6 +1,7 @@
 package top.app.market.domain.repository
 
 import top.app.market.domain.model.installer.InstallerAttributionMode
+import top.app.market.domain.model.installer.InstallerFallbackMode
 import top.app.market.domain.model.installer.InstallerMode
 
 /** Persisted installer settings and availability of platform-dependent installer options. */
@@ -9,6 +10,10 @@ interface InstallerPreferencesRepository {
     suspend fun setMode(mode: InstallerMode)
     suspend fun thirdPartyInstallerPackage(): String
     suspend fun setThirdPartyInstallerPackage(packageName: String)
+    suspend fun fallbackMode(): InstallerFallbackMode
+    suspend fun setFallbackMode(mode: InstallerFallbackMode)
+    suspend fun fallbackThirdPartyPackage(): String
+    suspend fun setFallbackThirdPartyPackage(packageName: String)
     suspend fun saveToDownloads(): Boolean
     suspend fun setSaveToDownloads(enabled: Boolean)
 

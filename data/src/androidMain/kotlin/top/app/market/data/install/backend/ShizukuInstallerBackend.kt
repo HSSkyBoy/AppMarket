@@ -4,6 +4,7 @@ import android.content.pm.PackageManager
 import top.app.market.data.install.InstallPipelineException
 import top.app.market.domain.model.install.InstallFailureCode
 import top.app.market.domain.model.installer.InstallerMode
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
@@ -19,10 +20,22 @@ internal class ShizukuInstallerBackend(
 
     override suspend fun open(callerPackageName: String): PackageInstallerAccess {
         requirePermission()
-        return factory.create(
-            wrapBinder = { binder -> ShizukuBinderWrapper(binder) },
-            callerPackageName = callerPackageName,
-        )
+        return try {
+            factory.create(
+                wrapBinder = { binder -> ShizukuBinderWrapper(binder) },
+                callerPackageName = callerPackageName,
+            )
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: InstallPipelineException) {
+            throw error
+        } catch (error: Throwable) {
+            throw InstallPipelineException(
+                InstallFailureCode.SHIZUKU_UNAVAILABLE,
+                error.message ?: "Shizuku installer is unavailable",
+                error,
+            )
+        }
     }
 
     private suspend fun requirePermission() {

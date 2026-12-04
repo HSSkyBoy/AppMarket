@@ -1,10 +1,16 @@
-﻿package top.app.market.domain.model.install
+package top.app.market.domain.model.install
+
+import top.app.market.domain.model.installer.InstallerMode
 
 sealed interface InstallEvent {
     data object Preparing : InstallEvent
     data class Progress(val completed: Long, val total: Long) : InstallEvent
     data class Downloaded(val savedPackageId: String) : InstallEvent
-    data class SessionReady(val sessionId: Int, val savedPackageId: String?) : InstallEvent
+    data class SessionReady(
+        val sessionId: Int,
+        val savedPackageId: String?,
+        val installerMode: InstallerMode? = null,
+    ) : InstallEvent
     data class Committed(val sessionId: Int, val savedPackageId: String?) : InstallEvent
     data class ExternalInstallerPrepared(
         val installerPackageName: String,

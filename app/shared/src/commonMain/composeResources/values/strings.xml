@@ -261,6 +261,15 @@
     <string name="installer_attribution_none_summary">Use AppMarket package name</string>
     <string name="installer_attribution_custom_title">Custom installer package</string>
     <string name="installer_attribution_custom_hint">e.g. com.android.vending</string>
+    <string name="installer_fallback">Auto fallback</string>
+    <string name="installer_fallback_none">Off</string>
+    <string name="installer_fallback_none_summary">Fail when Shizuku or Root is unavailable</string>
+    <string name="installer_fallback_standard">System installer</string>
+    <string name="installer_fallback_standard_summary">Fall back to the system installer when Shizuku or Root is unavailable</string>
+    <string name="installer_fallback_third_party">Specified app installer</string>
+    <string name="installer_fallback_third_party_summary">Fall back to %1$s when Shizuku or Root is unavailable</string>
+    <string name="installer_fallback_third_party_pick_title">Fallback installer app</string>
+    <string name="installer_fallback_third_party_pick_hint">Select an app installer to fall back to</string>
     <string name="install_permission_title">Installation permission required</string>
     <string name="install_permission_message">Allow this app to install unknown apps before continuing.</string>
     <string name="install_permission_settings_unavailable">Unable to open installation permission settings</string>

@@ -1,4 +1,4 @@
-﻿package top.app.market.data.install.backend.root
+package top.app.market.data.install.backend.root
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -46,7 +46,7 @@ internal class RootBinderBridge(
 
         var process: Process? = null
         try {
-            process = startRootProcess(token)
+            process = startRootProcess(token, result)
             val manager = withTimeout(15_000L.milliseconds) { result.await() }
             RootBinderHandle(manager, process)
         } catch (error: TimeoutCancellationException) {
@@ -71,7 +71,7 @@ internal class RootBinderBridge(
         }
     }
 
-    private fun startRootProcess(token: String): Process {
+    private fun startRootProcess(token: String, ready: CompletableDeferred<IBinder>): Process {
         val command = listOf(
             "/system/bin/app_process",
             "-Djava.class.path=${context.packageCodePath}",
@@ -86,10 +86,29 @@ internal class RootBinderBridge(
             .start()
             .also { process ->
                 Thread({
+                    val output = StringBuilder()
                     try {
-                        process.inputStream.bufferedReader().useLines { lines -> lines.forEach { } }
+                        process.inputStream.bufferedReader().useLines { lines ->
+                            lines.forEach { line ->
+                                if (output.length < 512) {
+                                    if (output.isNotEmpty()) output.append('\n')
+                                    output.append(line)
+                                }
+                            }
+                        }
                     } catch (_: IOException) {
                         // Closing the root process interrupts this blocking read during normal cleanup.
+                    }
+                    // su 被拒绝或权限被撤销时会立刻退出；不等 15 秒超时，直接失败以便快速回退
+                    if (!ready.isCompleted) {
+                        val exitCode = runCatching { process.waitFor() }.getOrNull()
+                        val detail = output.toString().trim().ifBlank { "exit code ${exitCode ?: "unknown"}" }
+                        ready.completeExceptionally(
+                            InstallPipelineException(
+                                InstallFailureCode.ROOT_UNAVAILABLE,
+                                "Root service exited before ready ($detail)",
+                            )
+                        )
                     }
                 }, "RootBridgeOutput").apply {
                     isDaemon = true

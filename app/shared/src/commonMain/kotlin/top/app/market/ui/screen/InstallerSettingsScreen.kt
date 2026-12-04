@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import top.app.market.domain.model.installer.InstallerAttributionMode
+import top.app.market.domain.model.installer.InstallerFallbackMode
 import top.app.market.domain.model.installer.InstallerMode
 import top.app.market.resources.Res
 import top.app.market.resources.cancel
@@ -42,6 +43,15 @@ import top.app.market.resources.installer_attribution_none
 import top.app.market.resources.installer_attribution_none_summary
 import top.app.market.resources.installer_delete_after_install
 import top.app.market.resources.installer_delete_after_install_summary
+import top.app.market.resources.installer_fallback
+import top.app.market.resources.installer_fallback_none
+import top.app.market.resources.installer_fallback_none_summary
+import top.app.market.resources.installer_fallback_standard
+import top.app.market.resources.installer_fallback_standard_summary
+import top.app.market.resources.installer_fallback_third_party
+import top.app.market.resources.installer_fallback_third_party_pick_hint
+import top.app.market.resources.installer_fallback_third_party_pick_title
+import top.app.market.resources.installer_fallback_third_party_summary
 import top.app.market.resources.installer_mode_default
 import top.app.market.resources.installer_mode_default_summary
 import top.app.market.resources.installer_mode_root
@@ -63,6 +73,7 @@ import top.app.market.resources.save
 import top.app.market.ui.component.AppTextButton
 import top.app.market.ui.component.MarketScaffold
 import top.app.market.ui.component.PageVerticalPadding
+import top.app.market.viewmodel.InstallerPickerTarget
 import top.app.market.viewmodel.InstallerSettingsViewModel
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -140,6 +151,57 @@ fun InstallerSettingsScreen(
             }
 
             if (state.mode == InstallerMode.ROOT || state.mode == InstallerMode.SHIZUKU) {
+                item(key = "fallback") {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        val fallbackModes = listOf(
+                            InstallerFallbackMode.STANDARD,
+                            InstallerFallbackMode.THIRD_PARTY,
+                            InstallerFallbackMode.NONE,
+                        )
+                        val fallbackItems = listOf(
+                            stringResource(Res.string.installer_fallback_standard),
+                            stringResource(Res.string.installer_fallback_third_party),
+                            stringResource(Res.string.installer_fallback_none),
+                        )
+                        val selectedFallbackInstaller = state.installerCandidates.firstOrNull {
+                            it.packageName == state.fallbackThirdPartyPackage
+                        }
+                        val fallbackSummary = when (state.fallbackMode) {
+                            InstallerFallbackMode.NONE ->
+                                stringResource(Res.string.installer_fallback_none_summary)
+                            InstallerFallbackMode.STANDARD ->
+                                stringResource(Res.string.installer_fallback_standard_summary)
+                            InstallerFallbackMode.THIRD_PARTY -> {
+                                val label = selectedFallbackInstaller?.label
+                                    ?: state.fallbackThirdPartyPackage.takeIf { it.isNotBlank() }
+                                if (label != null) {
+                                    stringResource(Res.string.installer_fallback_third_party_summary, label)
+                                } else {
+                                    stringResource(Res.string.installer_fallback_third_party_pick_hint)
+                                }
+                            }
+                        }
+                        OverlayDropdownPreference(
+                            title = stringResource(Res.string.installer_fallback),
+                            summary = fallbackSummary,
+                            items = fallbackItems,
+                            selectedIndex = fallbackModes.indexOf(state.fallbackMode).coerceAtLeast(0),
+                            onSelectedIndexChange = { index ->
+                                fallbackModes.getOrNull(index)?.let(viewModel::setFallbackMode)
+                            },
+                        )
+                        if (state.fallbackMode == InstallerFallbackMode.THIRD_PARTY) {
+                            ArrowPreference(
+                                title = stringResource(Res.string.installer_fallback_third_party_pick_title),
+                                summary = selectedFallbackInstaller?.label
+                                    ?: state.fallbackThirdPartyPackage.ifBlank {
+                                        stringResource(Res.string.installer_fallback_third_party_pick_hint)
+                                    },
+                                onClick = viewModel::showFallbackThirdPartyInstallerPicker,
+                            )
+                        }
+                    }
+                }
                 item(key = "attribution") {
                     Card(modifier = Modifier.fillMaxWidth()) {
                         val attributionModes = listOf(
@@ -242,9 +304,17 @@ fun InstallerSettingsScreen(
         }
     }
 
+    val isPickingFallback = state.installerPickerTarget == InstallerPickerTarget.FALLBACK
+    val selectedPickerPackage = if (isPickingFallback) {
+        state.fallbackThirdPartyPackage
+    } else {
+        state.thirdPartyInstallerPackage
+    }
     WindowDialog(
         show = state.showInstallerPicker,
-        title = stringResource(Res.string.installer_pick),
+        title = stringResource(
+            if (isPickingFallback) Res.string.installer_fallback_third_party_pick_title else Res.string.installer_pick
+        ),
         onDismissRequest = viewModel::dismissThirdPartyInstallerPicker,
         insideMargin = DpSize(0.dp, 24.dp),
     ) {
@@ -269,7 +339,7 @@ fun InstallerSettingsScreen(
                         RadioButtonPreference(
                             title = candidate.label,
                             summary = candidate.packageName,
-                            selected = candidate.packageName == state.thirdPartyInstallerPackage,
+                            selected = candidate.packageName == selectedPickerPackage,
                             radioButtonLocation = RadioButtonLocation.End,
                             insideMargin = PaddingValues(24.dp, 16.dp),
                             onClick = { viewModel.selectThirdPartyInstaller(candidate) },

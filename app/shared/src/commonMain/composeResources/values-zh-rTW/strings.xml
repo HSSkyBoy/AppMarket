@@ -251,6 +251,15 @@
     <string name="installer_attribution_none_summary">使用 AppMarket 自身套件名稱</string>
     <string name="installer_attribution_custom_title">自訂安裝來源套件名稱</string>
     <string name="installer_attribution_custom_hint">例如 com.android.vending</string>
+    <string name="installer_fallback">權限不可用時自動切換</string>
+    <string name="installer_fallback_none">關閉</string>
+    <string name="installer_fallback_none_summary">Shizuku 未連線或 Root 權限撤銷時直接提示失敗</string>
+    <string name="installer_fallback_standard">系統安裝器</string>
+    <string name="installer_fallback_standard_summary">Shizuku 未連線或 Root 權限撤銷時自動使用系統安裝器</string>
+    <string name="installer_fallback_third_party">指定應用安裝器</string>
+    <string name="installer_fallback_third_party_summary">Shizuku 未連線或 Root 權限撤銷時自動呼叫 %1$s 安裝</string>
+    <string name="installer_fallback_third_party_pick_title">回退應用安裝器</string>
+    <string name="installer_fallback_third_party_pick_hint">選擇一個用於自動回退的安裝器應用</string>
     <string name="install_permission_title">需要安裝權限</string>
     <string name="install_permission_message">繼續安裝前，請允許本應用程式安裝未知來源應用程式。</string>
     <string name="install_permission_settings_unavailable">無法開啟安裝權限設定</string>

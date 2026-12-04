@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import top.app.market.domain.model.installer.InstallerAttributionMode
 import top.app.market.domain.model.installer.InstallerCandidate
+import top.app.market.domain.model.installer.InstallerFallbackMode
 import top.app.market.domain.model.installer.InstallerMode
 import top.app.market.domain.repository.InstallerDiscoveryRepository
 import top.app.market.domain.repository.InstallerPreferencesRepository
@@ -15,9 +16,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+enum class InstallerPickerTarget {
+    PRIMARY,
+    FALLBACK,
+}
+
 @Immutable
 data class InstallerSettingsUiState(
     val mode: InstallerMode = InstallerMode.STANDARD,
+    val fallbackMode: InstallerFallbackMode = InstallerFallbackMode.Default,
+    val fallbackThirdPartyPackage: String = "",
     val saveToDownloads: Boolean = false,
     val autoLaunchConfirmUi: Boolean = true,
     val userActionNotRequiredConfigurable: Boolean = false,
@@ -31,11 +39,13 @@ data class InstallerSettingsUiState(
     val installationSupported: Boolean = false,
     val installerCandidates: List<InstallerCandidate> = emptyList(),
     val thirdPartyInstallerPackage: String = "",
-    val showInstallerPicker: Boolean = false,
+    val installerPickerTarget: InstallerPickerTarget? = null,
     val attributionMode: InstallerAttributionMode = InstallerAttributionMode.AUTO_BY_SOURCE,
     val attributionCustomPackage: String = "",
     val showCustomAttributionDialog: Boolean = false,
-)
+) {
+    val showInstallerPicker: Boolean get() = installerPickerTarget != null
+}
 
 class InstallerSettingsViewModel(
     private val controller: InstallerPreferencesRepository,
@@ -77,8 +87,26 @@ class InstallerSettingsViewModel(
         if (persistedPackage.isNotBlank() && selectedPackage.isBlank()) {
             controller.setThirdPartyInstallerPackage("")
         }
+
+        val persistedFallbackPackage = controller.fallbackThirdPartyPackage()
+        val selectedFallbackPackage = persistedFallbackPackage.takeIf { packageName ->
+            candidates.any { it.packageName == packageName }
+        }.orEmpty()
+        val persistedFallbackMode = controller.fallbackMode()
+        val fallbackMode = if (persistedFallbackMode == InstallerFallbackMode.THIRD_PARTY && selectedFallbackPackage.isBlank()) {
+            controller.setFallbackMode(InstallerFallbackMode.STANDARD)
+            InstallerFallbackMode.STANDARD
+        } else {
+            persistedFallbackMode
+        }
+        if (persistedFallbackPackage.isNotBlank() && selectedFallbackPackage.isBlank()) {
+            controller.setFallbackThirdPartyPackage("")
+        }
+
         _uiState.value = InstallerSettingsUiState(
             mode = mode,
+            fallbackMode = fallbackMode,
+            fallbackThirdPartyPackage = selectedFallbackPackage,
             saveToDownloads = controller.saveToDownloads(),
             autoLaunchConfirmUi = controller.autoLaunchConfirmUi(),
             userActionNotRequiredConfigurable = controller.userActionNotRequiredConfigurable(),
@@ -106,19 +134,47 @@ class InstallerSettingsViewModel(
         viewModelScope.launch { controller.setMode(mode) }
     }
 
-    fun showThirdPartyInstallerPicker() {
+    fun setFallbackMode(mode: InstallerFallbackMode) {
+        if (mode == InstallerFallbackMode.THIRD_PARTY) {
+            val state = _uiState.value
+            val hasValidPackage = state.fallbackThirdPartyPackage.isNotBlank() &&
+                state.installerCandidates.any { it.packageName == state.fallbackThirdPartyPackage }
+            if (!hasValidPackage) {
+                showFallbackThirdPartyInstallerPicker()
+                return
+            }
+        }
+        _uiState.update { it.copy(fallbackMode = mode) }
+        viewModelScope.launch { controller.setFallbackMode(mode) }
+    }
+
+    fun showThirdPartyInstallerPicker() = openInstallerPicker(InstallerPickerTarget.PRIMARY)
+
+    fun showFallbackThirdPartyInstallerPicker() = openInstallerPicker(InstallerPickerTarget.FALLBACK)
+
+    private fun openInstallerPicker(target: InstallerPickerTarget) {
         if (!installationSupported) return
-        _uiState.update { it.copy(showInstallerPicker = true) }
+        _uiState.update { it.copy(installerPickerTarget = target) }
         viewModelScope.launch {
             val candidates = runCatchingCancellable { discovery.listCandidates() }.getOrDefault(emptyList())
-            val selectedPackage = _uiState.value.thirdPartyInstallerPackage.takeIf { packageName ->
+            val state = _uiState.value
+            val selectedPackage = state.thirdPartyInstallerPackage.takeIf { packageName ->
                 candidates.any { it.packageName == packageName }
             }.orEmpty()
-            if (_uiState.value.mode == InstallerMode.THIRD_PARTY && selectedPackage.isBlank()) {
+            val selectedFallbackPackage = state.fallbackThirdPartyPackage.takeIf { packageName ->
+                candidates.any { it.packageName == packageName }
+            }.orEmpty()
+            if (state.mode == InstallerMode.THIRD_PARTY && selectedPackage.isBlank()) {
                 controller.setMode(InstallerMode.STANDARD)
             }
-            if (_uiState.value.thirdPartyInstallerPackage.isNotBlank() && selectedPackage.isBlank()) {
+            if (state.thirdPartyInstallerPackage.isNotBlank() && selectedPackage.isBlank()) {
                 controller.setThirdPartyInstallerPackage("")
+            }
+            if (state.fallbackMode == InstallerFallbackMode.THIRD_PARTY && selectedFallbackPackage.isBlank()) {
+                controller.setFallbackMode(InstallerFallbackMode.STANDARD)
+            }
+            if (state.fallbackThirdPartyPackage.isNotBlank() && selectedFallbackPackage.isBlank()) {
+                controller.setFallbackThirdPartyPackage("")
             }
             _uiState.update {
                 it.copy(
@@ -127,29 +183,54 @@ class InstallerSettingsViewModel(
                     } else {
                         it.mode
                     },
+                    fallbackMode = if (it.fallbackMode == InstallerFallbackMode.THIRD_PARTY && selectedFallbackPackage.isBlank()) {
+                        InstallerFallbackMode.STANDARD
+                    } else {
+                        it.fallbackMode
+                    },
                     installerCandidates = candidates,
                     thirdPartyInstallerPackage = selectedPackage,
+                    fallbackThirdPartyPackage = selectedFallbackPackage,
                 )
             }
         }
     }
 
     fun dismissThirdPartyInstallerPicker() {
-        _uiState.update { it.copy(showInstallerPicker = false) }
+        _uiState.update { it.copy(installerPickerTarget = null) }
     }
 
     fun selectThirdPartyInstaller(candidate: InstallerCandidate) {
-        if (_uiState.value.installerCandidates.none { it.packageName == candidate.packageName }) return
-        _uiState.update {
-            it.copy(
-                mode = InstallerMode.THIRD_PARTY,
-                thirdPartyInstallerPackage = candidate.packageName,
-                showInstallerPicker = false,
-            )
-        }
-        viewModelScope.launch {
-            controller.setThirdPartyInstallerPackage(candidate.packageName)
-            controller.setMode(InstallerMode.THIRD_PARTY)
+        val state = _uiState.value
+        if (state.installerCandidates.none { it.packageName == candidate.packageName }) return
+        when (state.installerPickerTarget) {
+            InstallerPickerTarget.FALLBACK -> {
+                _uiState.update {
+                    it.copy(
+                        fallbackMode = InstallerFallbackMode.THIRD_PARTY,
+                        fallbackThirdPartyPackage = candidate.packageName,
+                        installerPickerTarget = null,
+                    )
+                }
+                viewModelScope.launch {
+                    controller.setFallbackThirdPartyPackage(candidate.packageName)
+                    controller.setFallbackMode(InstallerFallbackMode.THIRD_PARTY)
+                }
+            }
+
+            InstallerPickerTarget.PRIMARY, null -> {
+                _uiState.update {
+                    it.copy(
+                        mode = InstallerMode.THIRD_PARTY,
+                        thirdPartyInstallerPackage = candidate.packageName,
+                        installerPickerTarget = null,
+                    )
+                }
+                viewModelScope.launch {
+                    controller.setThirdPartyInstallerPackage(candidate.packageName)
+                    controller.setMode(InstallerMode.THIRD_PARTY)
+                }
+            }
         }
     }
 

@@ -1,4 +1,4 @@
-﻿package top.app.market.data.repository
+package top.app.market.data.repository
 
 import android.content.pm.PackageInstaller
 import top.app.market.data.download.PlatformDownloadDataSource
@@ -254,6 +254,7 @@ internal class AndroidDownloadDataSource(
                 updateRecord(taskId) { it.copy(phase = DownloadPhase.QUEUED, errorMessage = "") }
                 downloadSlots.acquire()
             }
+            var effectiveMode: InstallerMode? = null
             try {
                 updateRecord(taskId) {
                     it.copy(
@@ -267,12 +268,15 @@ internal class AndroidDownloadDataSource(
                     downloader.download(record.request)
                 }
                 events.collect { event ->
+                    if (event is InstallEvent.SessionReady && event.installerMode != null) {
+                        effectiveMode = event.installerMode
+                    }
                     handleEvent(taskId, record, event)
                 }
             } finally {
                 if (needsSlot) downloadSlots.release()
             }
-            confirmInstall(taskId)
+            confirmInstall(taskId, effectiveMode)
         } catch (error: CancellationException) {
             withContext(NonCancellable) {
                 updateRecord(taskId) { it.copy(phase = DownloadPhase.PAUSED) }
@@ -361,13 +365,14 @@ internal class AndroidDownloadDataSource(
     }
 
     /** commit 后主动确认：STATUS 回调与 PACKAGE_ADDED 广播都可能被 ROM 压制，丢一次就永远卡 INSTALLING。 */
-    private suspend fun confirmInstall(taskId: String) {
+    private suspend fun confirmInstall(taskId: String, effectiveMode: InstallerMode? = null) {
         val record = tasks.get(taskId) ?: return
         if (record.phase !in PendingResultPhases) return
         val packageName = record.request.packageName
         val expected = record.request.versionCode
-        // 特权模式无需用户交互，很快就该有结果；标准模式要留出系统确认弹窗的时间
-        val timeout = if (preferences.mode() in PrivilegedModes) {
+        // 特权模式无需用户交互，很快就该有结果；标准模式（含自动回退）要留出系统确认弹窗的时间
+        val actualMode = effectiveMode ?: preferences.mode()
+        val timeout = if (actualMode in PrivilegedModes) {
             PRIVILEGED_CONFIRM_TIMEOUT_MS
         } else {
             STANDARD_CONFIRM_TIMEOUT_MS

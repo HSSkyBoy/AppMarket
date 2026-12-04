@@ -23,6 +23,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.koin.compose.koinInject
+import top.app.market.domain.model.installer.InstallerFallbackMode
 import top.app.market.domain.model.installer.InstallerMode
 import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.theme.ThemeColorMode
@@ -57,6 +58,11 @@ import top.app.market.resources.installer_delta_fallback_notice
 import top.app.market.resources.installer_delta_fallback_notice_summary
 import top.app.market.resources.installer_delta_update
 import top.app.market.resources.installer_delta_update_summary
+import top.app.market.resources.installer_fallback
+import top.app.market.resources.installer_fallback_none
+import top.app.market.resources.installer_fallback_standard
+import top.app.market.resources.installer_fallback_standard_summary
+import top.app.market.resources.installer_fallback_third_party
 import top.app.market.resources.installer_section
 import top.app.market.resources.installer_auto_launch_confirm
 import top.app.market.resources.installer_auto_launch_confirm_summary
@@ -979,6 +985,39 @@ private fun settingsSearchEntries(
                     },
                 )
             )
+            if (installerState.mode == InstallerMode.ROOT || installerState.mode == InstallerMode.SHIZUKU) {
+                val fallbackModes = listOf(
+                    InstallerFallbackMode.STANDARD,
+                    InstallerFallbackMode.THIRD_PARTY,
+                    InstallerFallbackMode.NONE,
+                )
+                val fallbackItems = listOf(
+                    stringResource(Res.string.installer_fallback_standard),
+                    stringResource(Res.string.installer_fallback_third_party),
+                    stringResource(Res.string.installer_fallback_none),
+                )
+                add(
+                    SettingsSearchEntry.Dropdown(
+                        title = stringResource(Res.string.installer_fallback),
+                        summary = stringResource(Res.string.installer_fallback_standard_summary),
+                        items = fallbackItems,
+                        selectedIndex = fallbackModes.indexOf(installerState.fallbackMode).coerceAtLeast(0),
+                        onSelect = { index ->
+                            when (val selected = fallbackModes.getOrNull(index)) {
+                                InstallerFallbackMode.THIRD_PARTY -> {
+                                    if (installerState.fallbackThirdPartyPackage.isBlank()) {
+                                        onNavigateInstaller()
+                                    } else {
+                                        installerSettingsViewModel.setFallbackMode(selected)
+                                    }
+                                }
+                                null -> Unit
+                                else -> installerSettingsViewModel.setFallbackMode(selected)
+                            }
+                        },
+                    )
+                )
+            }
             add(
                 switchEntry(
                     title = stringResource(Res.string.installer_save_to_downloads),
