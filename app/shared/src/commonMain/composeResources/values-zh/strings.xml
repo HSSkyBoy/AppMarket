@@ -214,6 +214,8 @@
     <string name="show_same_developer_summary">当前搜索来源提供同开发者列表时，在详情页显示</string>
     <string name="show_promotions">显示优惠活动</string>
     <string name="show_promotions_summary">当前搜索来源提供优惠活动时，在详情页显示</string>
+    <string name="prefetch_app_details">预加载应用详情</string>
+    <string name="prefetch_app_details_summary">浏览列表时提前缓存可见应用的详情，加快打开速度</string>
     <string name="manual_update">手动检查更新</string>
     <string name="manual_update_summary">按包名与版本号查询单个应用的更新</string>
     <string name="manual_update_package">包名（packageName）</string>

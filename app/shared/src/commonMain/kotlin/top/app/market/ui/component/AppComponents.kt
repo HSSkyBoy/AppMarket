@@ -1,4 +1,4 @@
-﻿package top.app.market.ui.component
+package top.app.market.ui.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.times
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
+import coil3.request.crossfade
 import top.app.market.domain.model.download.DownloadState
 import top.app.market.domain.model.market.MarketAppInfo
 import top.app.market.domain.model.market.isDownloadBlocked
@@ -94,13 +95,14 @@ fun AppAsyncImage(
     onDominantColor: ((Color) -> Unit)? = null,
     onLoaded: ((CoilImage) -> Unit)? = null,
     placeholderMemoryCacheUrl: String? = null,
+    fadeIn: Boolean = false,
     showLoadingIndicator: Boolean = false,
     loadingIndicatorAlignment: Alignment = Alignment.Center,
     loadingIndicatorColor: Color = Color.Gray,
 ) {
     val platformContext = LocalPlatformContext.current
-    val model = remember(url, platformContext, onDominantColor != null, placeholderMemoryCacheUrl) {
-        if (onDominantColor == null && placeholderMemoryCacheUrl == null) {
+    val model = remember(url, platformContext, onDominantColor != null, placeholderMemoryCacheUrl, fadeIn) {
+        if (onDominantColor == null && placeholderMemoryCacheUrl == null && !fadeIn) {
             url
         } else {
             ImageRequest.Builder(platformContext)
@@ -108,6 +110,7 @@ fun AppAsyncImage(
                 .apply {
                     if (onDominantColor != null) allowColorSampling()
                     if (placeholderMemoryCacheUrl != null) placeholderMemoryCacheKey(placeholderMemoryCacheUrl)
+                    if (fadeIn) crossfade(200)
                 }
                 .build()
         }

@@ -104,6 +104,8 @@ import top.app.market.resources.clipboard_link_detect
 import top.app.market.resources.clipboard_link_detect_summary
 import top.app.market.resources.show_promotions
 import top.app.market.resources.show_promotions_summary
+import top.app.market.resources.prefetch_app_details
+import top.app.market.resources.prefetch_app_details_summary
 import top.app.market.resources.show_same_developer
 import top.app.market.resources.show_same_developer_summary
 import top.app.market.resources.show_system_apps
@@ -220,6 +222,7 @@ fun SettingsTab(
     val showAppComments by updatesViewModel.showAppComments.collectAsStateWithLifecycle()
     val showSameDeveloper by updatesViewModel.showSameDeveloper.collectAsStateWithLifecycle()
     val showPromotions by updatesViewModel.showPromotions.collectAsStateWithLifecycle()
+    val prefetchAppDetails by updatesViewModel.prefetchAppDetails.collectAsStateWithLifecycle()
     val stripAppNameSubtitle by updatesViewModel.stripAppNameSubtitle.collectAsStateWithLifecycle()
     val detectClipboardLinks by updatesViewModel.detectClipboardLinks.collectAsStateWithLifecycle()
     val themeColorMode by themePreferences.colorMode.collectAsStateWithLifecycle()
@@ -241,9 +244,6 @@ fun SettingsTab(
     val showSearchFilters = searchCapabilities.supportsSearchAdsFilter ||
             searchCapabilities.supportsQuickAppFilter ||
             searchCapabilities.supportsReservationFilter
-    val showDetailOptions = searchCapabilities.supportsPromotions ||
-            searchCapabilities.supportsComments ||
-            searchCapabilities.supportsSameDeveloperApps
 
     val searchEntries = settingsSearchEntries(
         appManagementSupported = appManagementSupported,
@@ -263,6 +263,7 @@ fun SettingsTab(
         showPromotions = showPromotions,
         showAppComments = showAppComments,
         showSameDeveloper = showSameDeveloper,
+        prefetchAppDetails = prefetchAppDetails,
         stripAppNameSubtitle = stripAppNameSubtitle,
         detectClipboardLinks = detectClipboardLinks,
         homePage = homePage,
@@ -476,34 +477,38 @@ fun SettingsTab(
                         }
                     }
                 }
-                if (showDetailOptions) {
-                    item { SectionTitle(text = stringResource(Res.string.app_detail)) }
-                    item {
-                        Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-                            if (searchCapabilities.supportsPromotions) {
-                                SwitchPreference(
-                                    title = stringResource(Res.string.show_promotions),
-                                    summary = stringResource(Res.string.show_promotions_summary),
-                                    checked = showPromotions,
-                                    onCheckedChange = updatesViewModel::setShowPromotions,
-                                )
-                            }
-                            if (searchCapabilities.supportsComments) {
-                                SwitchPreference(
-                                    title = stringResource(Res.string.show_app_comments),
-                                    summary = stringResource(Res.string.show_app_comments_summary),
-                                    checked = showAppComments,
-                                    onCheckedChange = updatesViewModel::setShowAppComments,
-                                )
-                            }
-                            if (searchCapabilities.supportsSameDeveloperApps) {
-                                SwitchPreference(
-                                    title = stringResource(Res.string.show_same_developer),
-                                    summary = stringResource(Res.string.show_same_developer_summary),
-                                    checked = showSameDeveloper,
-                                    onCheckedChange = updatesViewModel::setShowSameDeveloper,
-                                )
-                            }
+                item { SectionTitle(text = stringResource(Res.string.app_detail)) }
+                item {
+                    Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+                        SwitchPreference(
+                            title = stringResource(Res.string.prefetch_app_details),
+                            summary = stringResource(Res.string.prefetch_app_details_summary),
+                            checked = prefetchAppDetails,
+                            onCheckedChange = updatesViewModel::setPrefetchAppDetails,
+                        )
+                        if (searchCapabilities.supportsPromotions) {
+                            SwitchPreference(
+                                title = stringResource(Res.string.show_promotions),
+                                summary = stringResource(Res.string.show_promotions_summary),
+                                checked = showPromotions,
+                                onCheckedChange = updatesViewModel::setShowPromotions,
+                            )
+                        }
+                        if (searchCapabilities.supportsComments) {
+                            SwitchPreference(
+                                title = stringResource(Res.string.show_app_comments),
+                                summary = stringResource(Res.string.show_app_comments_summary),
+                                checked = showAppComments,
+                                onCheckedChange = updatesViewModel::setShowAppComments,
+                            )
+                        }
+                        if (searchCapabilities.supportsSameDeveloperApps) {
+                            SwitchPreference(
+                                title = stringResource(Res.string.show_same_developer),
+                                summary = stringResource(Res.string.show_same_developer_summary),
+                                checked = showSameDeveloper,
+                                onCheckedChange = updatesViewModel::setShowSameDeveloper,
+                            )
                         }
                     }
                 }
@@ -709,6 +714,7 @@ private fun settingsSearchEntries(
     showPromotions: Boolean,
     showAppComments: Boolean,
     showSameDeveloper: Boolean,
+    prefetchAppDetails: Boolean,
     stripAppNameSubtitle: Boolean,
     detectClipboardLinks: Boolean,
     homePage: HomePage,
@@ -902,6 +908,14 @@ private fun settingsSearchEntries(
                 ) { updatesViewModel.setFilterReservationApps(it) }
             )
         }
+        add(
+            switchEntry(
+                title = stringResource(Res.string.prefetch_app_details),
+                summary = stringResource(Res.string.prefetch_app_details_summary),
+                checked = prefetchAppDetails,
+                scope = coroutineScope,
+            ) { updatesViewModel.setPrefetchAppDetails(it) }
+        )
         if (searchCapabilities.supportsPromotions) {
             add(
                 switchEntry(

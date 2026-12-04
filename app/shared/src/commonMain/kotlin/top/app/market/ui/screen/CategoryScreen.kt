@@ -62,12 +62,16 @@ import top.app.market.ui.component.LoadingBox
 import top.app.market.ui.component.MainTabScaffold
 import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.model.AppActionKind
+import top.app.market.ui.navigation.AppDetailPreloadManager
 import top.app.market.ui.util.installActionText
 import top.app.market.viewmodel.CategoryViewModel
 import top.app.market.viewmodel.of
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
@@ -84,6 +88,7 @@ fun CategoryTab(
     onOpenDetail: (MarketAppInfo) -> Unit,
     isCurrentPage: Boolean = true,
 ) {
+    val preloadManager = koinInject<AppDetailPreloadManager>()
     val sections by viewModel.sectionStates.collectAsStateWithLifecycle()
     val selection by viewModel.selection.collectAsStateWithLifecycle()
     val options by viewModel.options.collectAsStateWithLifecycle()
@@ -104,6 +109,20 @@ fun CategoryTab(
     // 切到本页（或切换子分类 / 榜单）时才发起首屏请求，避免未访问的页签空耗网络
     LaunchedEffect(category, selection, isCurrentPage) {
         if (isCurrentPage) viewModel.ensureLoaded(category)
+    }
+    val itemsByKey = remember(state.items) { state.items.associate { it.app.packageName as Any to it.app } }
+    LaunchedEffect(isCurrentPage, listState, itemsByKey) {
+        if (!isCurrentPage || itemsByKey.isEmpty()) return@LaunchedEffect
+        snapshotFlow {
+            listState.layoutInfo.visibleItemsInfo.mapNotNull { itemsByKey[it.key] }
+        }
+            .distinctUntilChanged()
+            .collectLatest { visibleApps ->
+                if (visibleApps.isNotEmpty()) {
+                    delay(250L)
+                    preloadManager.prefetchVisible(visibleApps)
+                }
+            }
     }
     LaunchedEffect(listState, category, selection) {
         snapshotFlow {

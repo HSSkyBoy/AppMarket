@@ -154,6 +154,7 @@ enum class AppSource(val token: String, val capabilities: SourceCapabilities) {
             supportsTodayFeed = false,
             todayFullCoverOverlay = false,
             supportsUpdates = true,
+            supportsBackgroundPrefetch = false,
         ),
     );
 

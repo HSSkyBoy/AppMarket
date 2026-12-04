@@ -203,6 +203,8 @@
     <string name="show_same_developer_summary">當前搜尋來源提供同開發者列表時，在詳情頁顯示</string>
     <string name="show_promotions">顯示優惠活動</string>
     <string name="show_promotions_summary">當前搜尋來源提供優惠活動時，在詳情頁顯示</string>
+    <string name="prefetch_app_details">預載應用程式詳情</string>
+    <string name="prefetch_app_details_summary">瀏覽列表時提前快取可見應用程式的詳情，加快開啟速度</string>
     <string name="manual_update">手動檢查更新</string>
     <string name="manual_update_summary">按套件名稱與版本號查詢單個應用程式的更新</string>
     <string name="manual_update_package">套件名稱（packageName）</string>

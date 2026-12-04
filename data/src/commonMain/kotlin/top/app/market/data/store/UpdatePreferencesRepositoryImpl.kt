@@ -1,4 +1,4 @@
-﻿package top.app.market.data.store
+package top.app.market.data.store
 
 import top.app.market.data.local.PreferenceChanges
 import top.app.market.data.local.PreferencesDataSource
@@ -56,6 +56,8 @@ internal class UpdatePreferencesRepositoryImpl(
     override val showPromotions: StateFlow<Boolean> = _showPromotions.asStateFlow()
     private val _detectClipboardLinks = MutableStateFlow(UpdatePreferenceKeys.DetectClipboardLinks.default)
     override val detectClipboardLinks: StateFlow<Boolean> = _detectClipboardLinks.asStateFlow()
+    private val _prefetchAppDetails = MutableStateFlow(UpdatePreferenceKeys.PrefetchAppDetails.default)
+    override val prefetchAppDetails: StateFlow<Boolean> = _prefetchAppDetails.asStateFlow()
     private val _stripAppNameSubtitle = MutableStateFlow(false)
     override val stripAppNameSubtitle: StateFlow<Boolean> = _stripAppNameSubtitle.asStateFlow()
 
@@ -91,6 +93,9 @@ internal class UpdatePreferencesRepositoryImpl(
             observe("showPromotions", preferences.observe(UpdatePreferenceKeys.ShowPromotions)) { _showPromotions.value = it },
             observe("detectClipboardLinks", preferences.observe(UpdatePreferenceKeys.DetectClipboardLinks)) {
                 _detectClipboardLinks.value = it
+            },
+            observe("prefetchAppDetails", preferences.observe(UpdatePreferenceKeys.PrefetchAppDetails)) {
+                _prefetchAppDetails.value = it
             },
             observe("stripAppNameSubtitle", preferences.observe(UpdatePreferenceKeys.StripAppNameSubtitle)) {
                 _stripAppNameSubtitle.value = it
@@ -161,6 +166,9 @@ internal class UpdatePreferencesRepositoryImpl(
 
     override suspend fun setDetectClipboardLinks(value: Boolean) =
         preferences.put(UpdatePreferenceKeys.DetectClipboardLinks, value)
+
+    override suspend fun setPrefetchAppDetails(value: Boolean) =
+        preferences.put(UpdatePreferenceKeys.PrefetchAppDetails, value)
 
     override suspend fun lastClipboardLink(): String =
         preferences.read(UpdatePreferenceKeys.LastClipboardLink).orEmpty()

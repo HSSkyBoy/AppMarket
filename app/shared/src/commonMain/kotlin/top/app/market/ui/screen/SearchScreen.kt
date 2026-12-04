@@ -1,4 +1,4 @@
-﻿package top.app.market.ui.screen
+package top.app.market.ui.screen
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -74,12 +74,16 @@ import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.component.blur.BlurredBar
 import top.app.market.ui.component.blur.rememberBlurBackdrop
 import top.app.market.ui.model.AppActionKind
+import top.app.market.ui.navigation.AppDetailPreloadManager
 import top.app.market.ui.util.installActionText
 import top.app.market.ui.util.rememberIsWideScreen
 import top.app.market.viewmodel.SearchUiState
 import top.app.market.viewmodel.SearchViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -104,9 +108,25 @@ fun SearchTab(
     isCurrentPage: Boolean = true,
     focusRequestId: Int = 0,
 ) {
+    val preloadManager = koinInject<AppDetailPreloadManager>()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val downloadStates = viewModel.downloadStates.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
+
+    val itemsByKey = remember(state.results) { state.results.associate { it.app.packageName as Any to it.app } }
+    LaunchedEffect(isCurrentPage, listState, itemsByKey) {
+        if (!isCurrentPage || itemsByKey.isEmpty()) return@LaunchedEffect
+        snapshotFlow {
+            listState.layoutInfo.visibleItemsInfo.mapNotNull { itemsByKey[it.key] }
+        }
+            .distinctUntilChanged()
+            .collectLatest { visibleApps ->
+                if (visibleApps.isNotEmpty()) {
+                    delay(250L)
+                    preloadManager.prefetchVisible(visibleApps)
+                }
+            }
+    }
 
     // Infinite scroll: fire on entering the bottom zone; distinctUntilChanged stops a stale "at bottom"
     // from re-firing after a new search.

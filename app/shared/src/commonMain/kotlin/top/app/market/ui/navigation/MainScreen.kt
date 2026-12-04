@@ -119,6 +119,7 @@ fun MainPage(
 ) {
     val uiPlatform = koinInject<UiPlatform>()
     val themePreferences = koinInject<ThemePreferencesRepository>()
+    val preloadManager = koinInject<AppDetailPreloadManager>()
     val preferencesInitialized by themePreferences.initialized.collectAsStateWithLifecycle()
     val enableFloatingBottomBar = LocalEnableFloatingBottomBar.current
     val enableFloatingBottomBarBlur = LocalEnableFloatingBottomBarBlur.current
@@ -212,6 +213,7 @@ fun MainPage(
     MainScreenBackHandler(mainPagerState, navigator, homeIndexOf(homePage))
 
     val openDetail: (MarketAppInfo) -> Unit = { app ->
+        preloadManager.rememberPreview(app)
         // 搜索页可能给出 vivo 条目，详情要打对应源的接口
         navigator.push(Route.AppDetail(app.appId, app.packageName, app.displayName, source = app.source))
     }
@@ -255,6 +257,7 @@ fun MainPage(
                     viewModel = updatesViewModel,
                     bottomPadding = bottomPadding,
                     onOpenDetail = openDetail,
+                    isCurrentPage = selectedPage == tabs.indexOf(MainTab.Updates),
                 )
 
                 MainTab.Search -> SearchTab(

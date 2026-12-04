@@ -1,4 +1,4 @@
-﻿package top.app.market.data.local.preferences
+package top.app.market.data.local.preferences
 
 import top.app.market.data.local.BooleanPreferenceKey
 import top.app.market.data.local.StringPreferenceKey
@@ -14,6 +14,7 @@ object UpdatePreferenceKeys {
     val ShowSameDeveloper = BooleanPreferenceKey(NS, "show_same_developer")
     val ShowPromotions = BooleanPreferenceKey(NS, "show_promotions")
     val DetectClipboardLinks = BooleanPreferenceKey(NS, "detect_clipboard_links", true)
+    val PrefetchAppDetails = BooleanPreferenceKey(NS, "prefetch_app_details", true)
     val LastClipboardLink = StringPreferenceKey(NS, "last_clipboard_link")
     val HomePage = StringPreferenceKey(NS, "home_page")
     val SearchSources = StringPreferenceKey(NS, "search_sources")

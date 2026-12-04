@@ -1,4 +1,4 @@
-﻿package top.app.market.viewmodel
+package top.app.market.viewmodel
 
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
@@ -18,6 +18,7 @@ import top.app.market.domain.repository.UpdatePreferencesRepository
 import top.app.market.platform.UiPlatform
 import top.app.market.ui.model.AppActionKind
 import top.app.market.ui.model.actionKind
+import top.app.market.ui.navigation.AppDetailPreloadManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +38,8 @@ data class AppDetailUiState(
     val detail: AppDetail? = null,
     /** Primary action for [detail]; derived from the app's resolved installed version (no I/O). */
     val actionKind: AppActionKind? = null,
+    /** True while [detail] is constructed from list-row preview data waiting on full network details. */
+    val isPlaceholder: Boolean = false,
 )
 
 class AppDetailViewModel(
@@ -45,6 +48,7 @@ class AppDetailViewModel(
     private val downloads: DownloadRepository,
     private val prefs: UpdatePreferencesRepository,
     private val uiPlatform: UiPlatform,
+    private val preloadManager: AppDetailPreloadManager,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AppDetailUiState())
@@ -76,24 +80,98 @@ class AppDetailViewModel(
         source: AppSource = AppSource.XIAOMI,
     ) {
         if (loadJob?.isActive == true) return
-        if (_uiState.value.detail != null) return
-        _uiState.update { it.copy(loading = true, errorMessage = "") }
+        if (_uiState.value.detail != null && !_uiState.value.isPlaceholder) return
+
+        val prefetched = preloadManager.getPrefetched(source, packageName, appId)
+        if (prefetched != null) {
+            _uiState.update {
+                it.copy(
+                    loading = false,
+                    errorMessage = "",
+                    detail = prefetched,
+                    actionKind = prefetched.app.actionKind(),
+                    isPlaceholder = false,
+                )
+            }
+            loadJob = viewModelScope.launch {
+                val resolved = runCatchingCancellable { prefetched.withInstalledState() }.getOrDefault(prefetched)
+                _uiState.update { state ->
+                    state.copy(
+                        detail = resolved,
+                        actionKind = resolved.app.actionKind(),
+                        isPlaceholder = false,
+                    )
+                }
+                loadOptionalSections(source, resolved)
+            }
+            return
+        }
+
+        val preview = preloadManager.peekPreview(source, packageName, appId)
+        if (_uiState.value.detail == null && preview != null) {
+            _uiState.update {
+                it.copy(
+                    loading = true,
+                    errorMessage = "",
+                    detail = preview.asPlaceholderDetail(),
+                    actionKind = preview.actionKind(),
+                    isPlaceholder = true,
+                )
+            }
+        } else if (_uiState.value.detail == null) {
+            _uiState.update { it.copy(loading = true, errorMessage = "", isPlaceholder = false) }
+        }
+
         loadJob = viewModelScope.launch {
             try {
                 val detail = sources.appDetail(source, appId, packageName, externalQuery).withInstalledState()
+                preloadManager.putDetail(detail)
                 _uiState.update {
-                    it.copy(loading = false, detail = detail, actionKind = detail.app.actionKind())
+                    it.copy(
+                        loading = false,
+                        errorMessage = "",
+                        detail = detail,
+                        actionKind = detail.app.actionKind(),
+                        isPlaceholder = false,
+                    )
                 }
                 loadOptionalSections(source, detail)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
-                _uiState.update {
-                    it.copy(loading = false, errorMessage = error.message ?: APP_NOT_LISTED_MESSAGE)
+                val hasPlaceholder = _uiState.value.isPlaceholder && _uiState.value.detail != null
+                if (hasPlaceholder) {
+                    _uiState.update { it.copy(loading = false) }
+                    uiPlatform.showToast(error.message ?: APP_NOT_LISTED_MESSAGE)
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            loading = false,
+                            errorMessage = error.message ?: APP_NOT_LISTED_MESSAGE,
+                            isPlaceholder = false,
+                        )
+                    }
                 }
             }
         }
     }
+
+    private fun MarketAppInfo.asPlaceholderDetail(): AppDetail = AppDetail(
+        app = this,
+        brief = "",
+        introduction = "",
+        changeLog = changeLog,
+        category = category,
+        ageClassification = "",
+        downloadCount = downloadCount,
+        registrationNum = "",
+        updateTime = 0L,
+        privacyUrl = "",
+        screenshots = emptyList(),
+        comments = emptyList(),
+        sameDeveloperApps = emptyList(),
+        promotions = emptyList(),
+    )
 
     private fun loadOptionalSections(source: AppSource, detail: AppDetail) {
         viewModelScope.launch {

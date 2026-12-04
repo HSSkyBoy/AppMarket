@@ -213,6 +213,8 @@
     <string name="show_same_developer_summary">Shown on detail pages when the current search source provides same-developer apps</string>
     <string name="show_promotions">Show featured offers</string>
     <string name="show_promotions_summary">Shown on detail pages when the current search source provides featured offers</string>
+    <string name="prefetch_app_details">Preload app details</string>
+    <string name="prefetch_app_details_summary">Warm up app details for visible list items to speed up opening</string>
     <string name="manual_update">Manual update check</string>
     <string name="manual_update_summary">Check a single app by package name and version code</string>
     <string name="manual_update_package">Package name</string>

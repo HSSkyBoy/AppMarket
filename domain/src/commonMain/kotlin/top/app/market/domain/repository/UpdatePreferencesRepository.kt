@@ -1,4 +1,4 @@
-﻿package top.app.market.domain.repository
+package top.app.market.domain.repository
 
 import top.app.market.domain.model.market.AppSource
 import top.app.market.domain.model.market.MarketAppInfo
@@ -19,6 +19,7 @@ interface UpdatePreferencesRepository {
 
     /** 进入应用时识别剪贴板中的商店链接并询问是否打开。 */
     val detectClipboardLinks: StateFlow<Boolean>
+    val prefetchAppDetails: StateFlow<Boolean>
     val stripAppNameSubtitle: StateFlow<Boolean>
     val homePage: StateFlow<HomePage>
     val searchSources: StateFlow<Set<AppSource>>
@@ -36,6 +37,7 @@ interface UpdatePreferencesRepository {
     suspend fun setShowSameDeveloper(value: Boolean)
     suspend fun setShowPromotions(value: Boolean)
     suspend fun setDetectClipboardLinks(value: Boolean)
+    suspend fun setPrefetchAppDetails(value: Boolean)
 
     /** 上次已询问过的剪贴板链接（统一格式），同一链接只询问一次。 */
     suspend fun lastClipboardLink(): String

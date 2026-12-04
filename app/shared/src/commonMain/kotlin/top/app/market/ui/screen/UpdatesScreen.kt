@@ -1,4 +1,4 @@
-﻿package top.app.market.ui.screen
+package top.app.market.ui.screen
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
@@ -77,9 +77,15 @@ import top.app.market.ui.component.LoadingBox
 import top.app.market.ui.component.MainTabScaffold
 import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.model.AppActionKind
+import top.app.market.ui.navigation.AppDetailPreloadManager
 import top.app.market.ui.util.appDisplayName
 import top.app.market.ui.util.formatSize
 import top.app.market.viewmodel.UpdatesViewModel
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -97,11 +103,28 @@ fun UpdatesTab(
     viewModel: UpdatesViewModel,
     bottomPadding: Dp,
     onOpenDetail: (MarketAppInfo) -> Unit,
+    isCurrentPage: Boolean = true,
 ) {
     val uiPlatform = koinInject<UiPlatform>()
+    val preloadManager = koinInject<AppDetailPreloadManager>()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val downloadStates = viewModel.downloadStates.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
+
+    val updatesByKey = remember(state.updates) { state.updates.associate { it.packageName as Any to it } }
+    LaunchedEffect(isCurrentPage, listState, updatesByKey) {
+        if (!isCurrentPage || updatesByKey.isEmpty()) return@LaunchedEffect
+        snapshotFlow {
+            listState.layoutInfo.visibleItemsInfo.mapNotNull { updatesByKey[it.key] }
+        }
+            .distinctUntilChanged()
+            .collectLatest { visibleApps ->
+                if (visibleApps.isNotEmpty()) {
+                    delay(250L)
+                    preloadManager.prefetchVisible(visibleApps)
+                }
+            }
+    }
 
     MainTabScaffold(
         title = stringResource(Res.string.nav_updates)

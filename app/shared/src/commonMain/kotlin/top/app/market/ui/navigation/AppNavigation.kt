@@ -40,6 +40,7 @@ import top.app.market.viewmodel.CategoryViewModel
 import top.app.market.viewmodel.TodayViewModel
 import top.app.market.viewmodel.UpdateHistoryViewModel
 import top.app.market.viewmodel.UpdatesViewModel
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
@@ -62,6 +63,7 @@ fun AppNavigation(
     val navigator = remember { Navigator(backStack) }
     var pendingSearchKeyword by remember { mutableStateOf<String?>(null) }
 
+    val preloadManager = koinInject<AppDetailPreloadManager>()
     val updatesViewModel = koinViewModel<UpdatesViewModel>()
     val searchViewModel = koinViewModel<SearchViewModel>()
     val installerSettingsViewModel = koinViewModel<InstallerSettingsViewModel>()
@@ -127,6 +129,7 @@ fun AppNavigation(
                     externalQuery = route.externalQuery,
                     source = route.source,
                     onOpenDetail = {
+                        preloadManager.rememberPreview(it)
                         navigator.push(
                             Route.AppDetail(
                                 it.appId,
@@ -163,6 +166,7 @@ fun AppNavigation(
                     rId = route.rId,
                     viewModel = todayViewModel,
                     onOpenApp = {
+                        preloadManager.rememberPreview(it)
                         navigator.push(
                             Route.AppDetail(
                                 it.appId,
@@ -195,6 +199,7 @@ fun AppNavigation(
                 ManualUpdateScreen(
                     viewModel = vm,
                     onOpenDetail = {
+                        preloadManager.rememberPreview(it)
                         navigator.push(
                             Route.AppDetail(
                                 it.appId,
