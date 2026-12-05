@@ -69,7 +69,6 @@ import io.github.suqi8.coui.kmp.basic.CardListGroup
 import io.github.suqi8.coui.kmp.basic.ScrollBehavior
 import io.github.suqi8.coui.kmp.basic.TabRow
 import io.github.suqi8.coui.kmp.basic.TabRowDefaults
-import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.TextField
 import io.github.suqi8.coui.kmp.blur.MaterialBlurDefaults
 import io.github.suqi8.coui.kmp.layout.DialogButtonBar
@@ -171,7 +170,7 @@ fun DeviceProfileScreen(
         Box(modifier = Modifier.fillMaxSize()) {
             HorizontalPager(
                 state = pagerState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().then(backdropModifier),
                 overscrollEffect = null,
                 userScrollEnabled = false,
             ) { page ->
@@ -194,7 +193,6 @@ fun DeviceProfileScreen(
                             DeviceProfileViewModel.hasCustomSamsungRequestContext(
                                 samsungRequestContext,
                             ),
-                    modifier = backdropModifier,
                     innerPadding = innerPadding,
                     scrollBehavior = scrollBehavior,
                     onSave = {
@@ -249,7 +247,6 @@ private fun DeviceProfileSourcePage(
     oppoRequestValues: List<Pair<String, String>>,
     samsungRequestValues: List<Pair<String, String>>,
     hasCustomRequestContext: Boolean,
-    modifier: Modifier,
     innerPadding: PaddingValues,
     scrollBehavior: ScrollBehavior,
     onSave: () -> Unit,
@@ -269,7 +266,6 @@ private fun DeviceProfileSourcePage(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .then(modifier)
                 .scrollEndHaptic()
                 .overScrollVertical()
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -436,17 +432,12 @@ private fun DeleteTemplateDialog(
     OverlayDialog(
         show = show,
         title = stringResource(Res.string.delete),
+        summary = stringResource(Res.string.profile_delete_template_confirm, templateName),
         backgroundModifier = blur?.backgroundModifier ?: Modifier,
         backgroundColor = blur?.backgroundColor ?: DialogDefaults.backgroundColor(),
         materialStroke = blur != null,
         onDismissRequest = onDismiss,
     ) {
-        Text(
-            text = stringResource(Res.string.profile_delete_template_confirm, templateName),
-            style = COUITheme.textStyles.bodyM,
-            color = COUITheme.colorScheme.labelPrimary,
-            modifier = Modifier.padding(horizontal = 24.dp),
-        )
         DialogButtonBar(
             negative = DialogButtonBarAction(
                 text = stringResource(Res.string.cancel),

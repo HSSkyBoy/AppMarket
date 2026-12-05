@@ -1,8 +1,5 @@
 package top.app.market.ui.screen
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,12 +41,8 @@ import top.app.market.resources.nav_search
 import top.app.market.resources.nav_today
 import top.app.market.resources.nav_updates
 import top.app.market.resources.theme
-import top.app.market.resources.theme_color_source
-import top.app.market.resources.theme_color_source_custom
 import top.app.market.resources.theme_color_source_custom_summary
-import top.app.market.resources.theme_color_source_default
 import top.app.market.resources.theme_color_source_default_summary
-import top.app.market.resources.theme_color_source_monet
 import top.app.market.resources.theme_color_source_monet_summary
 import top.app.market.resources.theme_custom_color
 import top.app.market.resources.theme_amoled
@@ -117,7 +110,6 @@ import io.github.suqi8.coui.kmp.preference.OverlayDropdownPreference
 import io.github.suqi8.coui.kmp.preference.PreferenceCategory
 import io.github.suqi8.coui.kmp.preference.PreferenceCategoryDefaults
 import io.github.suqi8.coui.kmp.preference.SwitchPreference
-import io.github.suqi8.coui.kmp.squircle.squircleBackground
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.utils.overScrollVertical
 import io.github.suqi8.coui.kmp.utils.rememberCOUIFlingBehavior
@@ -208,8 +200,8 @@ private fun ThemeSettingsContent(
         modifier = modifier,
     ) { innerPadding, backdropModifier, scrollBehavior ->
         val contentPadding = PaddingValues(
-            start = innerPadding.calculateStartPadding(layoutDirection) + PageHorizontalPadding,
-            end = innerPadding.calculateEndPadding(layoutDirection) + PageHorizontalPadding,
+            start = innerPadding.calculateStartPadding(layoutDirection),
+            end = innerPadding.calculateEndPadding(layoutDirection),
             top = innerPadding.calculateTopPadding() + PageVerticalPadding,
             bottom = innerPadding.calculateBottomPadding() + PageVerticalPadding,
         )
@@ -231,7 +223,7 @@ private fun ThemeSettingsContent(
                 item(key = "appearance-card") {
                     val monetEnabled = state.colorSource != ThemeColorSource.DEFAULT
                     val seedColor = state.seedColor
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    Card(modifier = Modifier.fillMaxWidth().padding(horizontal = PageHorizontalPadding)) {
                         CardListGroup {
                             item(key = "dark-mode") {
                                 OverlayDropdownPreference(
@@ -358,7 +350,7 @@ private fun ThemeSettingsContent(
                     )
                 }
                 item(key = "navigation-card") {
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    Card(modifier = Modifier.fillMaxWidth().padding(horizontal = PageHorizontalPadding)) {
                         CardListGroup {
                             tabOptions.forEach { option ->
                                 val isChecked = option.key in state.enabledTabs
@@ -384,7 +376,7 @@ private fun ThemeSettingsContent(
                     )
                 }
                 item(key = "interaction-card") {
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    Card(modifier = Modifier.fillMaxWidth().padding(horizontal = PageHorizontalPadding)) {
                         CardListGroup {
                             if (predictiveBackSupported) {
                                 item(key = "predictive-back") {

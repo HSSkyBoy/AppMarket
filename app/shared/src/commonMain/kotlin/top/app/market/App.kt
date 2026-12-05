@@ -244,20 +244,22 @@ private fun InstallFailureDialog(
         show = show,
         title = stringResource(Res.string.install_failed_title),
         onDismissRequest = onDismiss,
+        customContent = {
+            SelectionContainer(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 320.dp)
+                    .padding(horizontal = 24.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Text(
+                    text = message,
+                    color = COUITheme.colorScheme.labelPrimary,
+                    style = COUITheme.textStyles.bodyM,
+                )
+            }
+        },
     ) {
-        SelectionContainer(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 320.dp)
-                .padding(horizontal = 24.dp)
-                .verticalScroll(rememberScrollState()),
-        ) {
-            Text(
-                text = message,
-                color = COUITheme.colorScheme.labelPrimary,
-                style = COUITheme.textStyles.bodyM,
-            )
-        }
         DialogButtonBar(
             negative = null,
             positive = DialogButtonBarAction(
@@ -278,14 +280,9 @@ private fun UnknownSourcesPermissionDialog(
     WindowDialog(
         show = show,
         title = stringResource(Res.string.install_permission_title),
+        summary = stringResource(Res.string.install_permission_message),
         onDismissRequest = onDismiss,
     ) {
-        Text(
-            text = stringResource(Res.string.install_permission_message),
-            color = COUITheme.colorScheme.labelPrimary,
-            style = COUITheme.textStyles.bodyM,
-            modifier = Modifier.padding(horizontal = 24.dp),
-        )
         DialogButtonBar(
             negative = DialogButtonBarAction(
                 text = stringResource(Res.string.cancel),

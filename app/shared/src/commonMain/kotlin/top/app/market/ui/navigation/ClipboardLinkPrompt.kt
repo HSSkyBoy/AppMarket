@@ -1,19 +1,12 @@
 package top.app.market.ui.navigation
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -30,10 +23,8 @@ import top.app.market.resources.clipboard_link_message
 import top.app.market.resources.clipboard_link_title
 import top.app.market.resources.open
 import top.app.market.ui.util.appSourceLabel
-import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.layout.DialogButtonBar
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
-import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.window.WindowDialog
 
 /**
@@ -48,6 +39,7 @@ internal fun ClipboardLinkPrompt(onOpen: (MarketLink) -> Unit) {
     val detectEnabled by prefs.detectClipboardLinks.collectAsStateWithLifecycle()
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     var pending by remember { mutableStateOf<MarketLink?>(null) }
+    var retained by remember { mutableStateOf<MarketLink?>(null) }
 
     LaunchedEffect(windowFocused, detectEnabled) {
         if (!windowFocused || !detectEnabled) return@LaunchedEffect
@@ -58,28 +50,19 @@ internal fun ClipboardLinkPrompt(onOpen: (MarketLink) -> Unit) {
         if (key == prefs.lastClipboardLink()) return@LaunchedEffect
         prefs.setLastClipboardLink(key)
         pending = link
+        retained = link
     }
 
-    val link = pending
+    val displayLink = pending ?: retained ?: return
+    val sourceName = displayLink.source?.let { appSourceLabel(it) }
+        ?: stringResource(Res.string.clipboard_link_generic_source)
+    val target = displayLink.packageName.ifBlank { "#${displayLink.storeAppId}" }
     WindowDialog(
-        show = link != null,
+        show = pending != null,
         title = stringResource(Res.string.clipboard_link_title),
+        summary = stringResource(Res.string.clipboard_link_message, sourceName, target),
         onDismissRequest = { pending = null },
     ) {
-        if (link == null) return@WindowDialog
-        val sourceName = link.source?.let { appSourceLabel(it) }
-            ?: stringResource(Res.string.clipboard_link_generic_source)
-        val target = link.packageName.ifBlank { "#${link.storeAppId}" }
-        Text(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 320.dp)
-                .padding(horizontal = 24.dp)
-                .verticalScroll(rememberScrollState()),
-            text = stringResource(Res.string.clipboard_link_message, sourceName, target),
-            color = COUITheme.colorScheme.labelPrimary,
-            style = COUITheme.textStyles.bodyM,
-        )
         DialogButtonBar(
             negative = DialogButtonBarAction(
                 text = stringResource(Res.string.cancel),
@@ -90,7 +73,7 @@ internal fun ClipboardLinkPrompt(onOpen: (MarketLink) -> Unit) {
                 recommended = true,
                 onClick = {
                     pending = null
-                    onOpen(link)
+                    onOpen(displayLink)
                 },
             ),
         )

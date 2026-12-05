@@ -343,7 +343,7 @@ fun SettingsTab(
         },
     ) { topPadding, backdropModifier, scrollBehavior ->
         val scrollPadding = PaddingValues(top = topPadding, bottom = bottomPadding)
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize().then(backdropModifier)) {
             if (searchState.isContentVisible) {
                 Box(
                     modifier = Modifier
@@ -354,7 +354,6 @@ fun SettingsTab(
                         state = pageListState,
                         modifier = Modifier
                             .fillMaxSize()
-                            .then(backdropModifier)
                             .scrollEndHaptic()
                             .overScrollVertical()
                             .nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -768,7 +767,6 @@ fun SettingsTab(
                         state = resultsListState,
                         modifier = Modifier
                             .fillMaxSize()
-                            .then(backdropModifier)
                             .scrollEndHaptic()
                             .overScrollVertical()
                             .nestedScroll(scrollBehavior.nestedScrollConnection),

@@ -389,7 +389,11 @@ fun CollapsibleMarketScaffold(
 
     Scaffold(
         topBar = {
-            CompositionLocalProvider(LocalMaterialBackdrop provides materialBackdrop) {
+            CompositionLocalProvider(
+                LocalMaterialBackdrop provides materialBackdrop,
+                LocalPageBackdrop provides backdrop,
+                LocalPopupMaterialBlur provides popupBlur,
+            ) {
                 BlurredBar(backdrop = backdrop, blurActive = blurActive) {
                     CollapsibleContentTopAppBar(
                         title = title,
@@ -457,7 +461,11 @@ fun MarketScaffold(
     Scaffold(
         modifier = modifier,
         topBar = {
-            CompositionLocalProvider(LocalMaterialBackdrop provides materialBackdrop) {
+            CompositionLocalProvider(
+                LocalMaterialBackdrop provides materialBackdrop,
+                LocalPageBackdrop provides backdrop,
+                LocalPopupMaterialBlur provides popupBlur,
+            ) {
                 AdaptiveTopAppBar(
                     title = title,
                     color = barColor,
@@ -514,7 +522,11 @@ fun MainTabScaffold(
 
     Scaffold(
         topBar = {
-            CompositionLocalProvider(LocalMaterialBackdrop provides materialBackdrop) {
+            CompositionLocalProvider(
+                LocalMaterialBackdrop provides materialBackdrop,
+                LocalPageBackdrop provides backdrop,
+                LocalPopupMaterialBlur provides popupBlur,
+            ) {
                 AdaptiveTopAppBar(
                     title = title,
                     color = barColor,
@@ -561,7 +573,11 @@ fun HidingMainTabScaffold(
     Scaffold(
         modifier = modifier,
         topBar = {
-            CompositionLocalProvider(LocalMaterialBackdrop provides materialBackdrop) {
+            CompositionLocalProvider(
+                LocalMaterialBackdrop provides materialBackdrop,
+                LocalPageBackdrop provides backdrop,
+                LocalPopupMaterialBlur provides popupBlur,
+            ) {
                 Box {
                     TopAppBar(
                         title = "",

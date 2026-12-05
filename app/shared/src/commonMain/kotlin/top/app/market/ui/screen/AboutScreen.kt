@@ -142,7 +142,11 @@ fun AboutScreen(
 
     Scaffold(
         topBar = {
-            CompositionLocalProvider(LocalMaterialBackdrop provides materialBackdrop) {
+            CompositionLocalProvider(
+                LocalMaterialBackdrop provides materialBackdrop,
+                LocalPageBackdrop provides backdrop,
+                LocalPopupMaterialBlur provides popupBlur,
+            ) {
                 BlurredBar(backdrop = backdrop, blurActive = blurActive) {
                     SmallTopAppBar(
                         title = stringResource(Res.string.about_title),

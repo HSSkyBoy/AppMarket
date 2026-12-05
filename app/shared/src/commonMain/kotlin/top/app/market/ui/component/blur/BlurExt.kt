@@ -100,7 +100,7 @@ fun rememberBlurBackdrop(): LayerBackdrop? {
 
 @Composable
 fun rememberMaterialBackdropProvider(backdrop: Backdrop?): MaterialBackdropProvider? {
-    val active = LocalEnableBlur.current && backdrop != null && isRuntimeShaderSupported()
+    val active = LocalEnableBlur.current && isRuntimeShaderSupported()
     return remember(backdrop, active) {
         if (active && backdrop != null) {
             MaterialBackdropProvider { spec, shape ->
@@ -114,7 +114,7 @@ fun rememberMaterialBackdropProvider(backdrop: Backdrop?): MaterialBackdropProvi
 
 @Composable
 fun rememberPopupMaterialBlur(backdrop: Backdrop?): MaterialBlurProvider? {
-    val active = LocalEnableBlur.current && backdrop != null && isRuntimeShaderSupported()
+    val active = LocalEnableBlur.current && isRuntimeShaderSupported()
     return remember(backdrop, active) {
         if (active && backdrop != null) {
             MaterialBlurProvider { spec, shape ->

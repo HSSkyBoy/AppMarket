@@ -34,6 +34,7 @@ fun ScaleDialog(
     onScaleChange: (Float) -> Unit,
 ) {
     val blur = panelBlur(MaterialBlurDefaults::dialog)
+    var text by remember(show) { mutableStateOf((scaleProvider() * 100).toInt().toString()) }
     OverlayDialog(
         show = show,
         title = stringResource(Res.string.theme_page_scale),
@@ -42,26 +43,26 @@ fun ScaleDialog(
         backgroundColor = blur?.backgroundColor ?: DialogDefaults.backgroundColor(),
         materialStroke = blur != null,
         onDismissRequest = onDismissRequest,
+        customContent = {
+            TextField(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = InputDialogDefaults.FieldMarginHorizontal),
+                value = text,
+                maxLines = 1,
+                trailingIcon = {
+                    Text(
+                        text = "%",
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = COUITheme.colorScheme.labelTertiary,
+                    )
+                },
+                onValueChange = { newValue ->
+                    if (newValue.isEmpty() || newValue.all(Char::isDigit)) text = newValue
+                },
+            )
+        },
     ) {
-        var text by remember(show) { mutableStateOf((scaleProvider() * 100).toInt().toString()) }
-        TextField(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = InputDialogDefaults.FieldMarginHorizontal)
-                .padding(bottom = 8.dp),
-            value = text,
-            maxLines = 1,
-            trailingIcon = {
-                Text(
-                    text = "%",
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    color = COUITheme.colorScheme.labelTertiary,
-                )
-            },
-            onValueChange = { newValue ->
-                if (newValue.isEmpty() || newValue.all(Char::isDigit)) text = newValue
-            },
-        )
         DialogButtonBar(
             negative = DialogButtonBarAction(
                 text = stringResource(Res.string.cancel),

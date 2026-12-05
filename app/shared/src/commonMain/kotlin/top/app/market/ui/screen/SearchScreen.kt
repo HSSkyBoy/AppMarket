@@ -195,7 +195,11 @@ fun SearchTab(
 
     Scaffold(
         topBar = {
-            CompositionLocalProvider(LocalMaterialBackdrop provides materialBackdrop) {
+            CompositionLocalProvider(
+                LocalMaterialBackdrop provides materialBackdrop,
+                LocalPageBackdrop provides backdrop,
+                LocalPopupMaterialBlur provides popupBlur,
+            ) {
                 AdaptiveTopAppBar(
                     title = stringResource(Res.string.nav_search),
                     color = barColor,

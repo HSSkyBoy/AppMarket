@@ -7,6 +7,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
@@ -30,26 +35,32 @@ fun AppUpdateDialog(
     onDownload: (url: String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    if (releaseInfo == null) return
+    var retained by remember { mutableStateOf(releaseInfo) }
+    LaunchedEffect(releaseInfo) {
+        if (releaseInfo != null) retained = releaseInfo
+    }
+    val displayInfo = releaseInfo ?: retained ?: return
 
     WindowDialog(
-        show = true,
-        title = stringResource(Res.string.update_dialog_title, releaseInfo.versionName),
+        show = releaseInfo != null,
+        title = stringResource(Res.string.update_dialog_title, displayInfo.versionName),
         onDismissRequest = onDismiss,
+        customContent = {
+            SelectionContainer(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 280.dp)
+                    .padding(horizontal = 24.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Text(
+                    text = displayInfo.releaseNotes.ifBlank { stringResource(Res.string.update_default_release_notes) },
+                    color = COUITheme.colorScheme.labelPrimary,
+                    style = COUITheme.textStyles.bodyM,
+                )
+            }
+        },
     ) {
-        SelectionContainer(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 280.dp)
-                .padding(horizontal = 24.dp)
-                .verticalScroll(rememberScrollState()),
-        ) {
-            Text(
-                text = releaseInfo.releaseNotes.ifBlank { stringResource(Res.string.update_default_release_notes) },
-                color = COUITheme.colorScheme.labelPrimary,
-                style = COUITheme.textStyles.bodyM,
-            )
-        }
         DialogButtonBar(
             negative = DialogButtonBarAction(
                 text = stringResource(Res.string.update_later),
@@ -59,14 +70,14 @@ fun AppUpdateDialog(
                 text = stringResource(Res.string.update_download_mirror),
                 recommended = true,
                 onClick = {
-                    onDownload(releaseInfo.mirrorDownloadUrl)
+                    onDownload(displayInfo.mirrorDownloadUrl)
                     onDismiss()
                 },
             ),
             neutral = DialogButtonBarAction(
                 text = stringResource(Res.string.update_download_official),
                 onClick = {
-                    onDownload(releaseInfo.downloadUrl)
+                    onDownload(displayInfo.downloadUrl)
                     onDismiss()
                 },
             ),

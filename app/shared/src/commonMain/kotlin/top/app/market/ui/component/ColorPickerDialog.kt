@@ -73,65 +73,67 @@ fun ColorPickerDialog(
         materialStroke = blur != null,
         onDismissRequest = onDismissRequest,
         modifier = modifier,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier
-                        .size(36.dp)
-                        .squircleBorder(1.dp, COUITheme.colorScheme.outline, CardDefaults.CornerRadius)
-                        .squircleBackground(color = currentColor, cornerRadius = CardDefaults.CornerRadius),
-                )
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    text = "#%06X".format(currentColor.toArgb() and 0xFFFFFF),
-                    style = COUITheme.textStyles.headlineXS,
-                    color = COUITheme.colorScheme.labelPrimary,
-                )
-            }
-            HsvHueSlider(
-                currentHue = hue,
-                onHueChanged = { newHue -> hue = newHue * 360f },
-            )
-            HsvSaturationSlider(
-                currentHue = hue,
-                currentSaturation = saturation,
-                onSaturationChanged = { saturation = it },
-            )
-            HsvValueSlider(
-                currentHue = hue,
-                currentSaturation = saturation,
-                currentValue = value,
-                onValueChanged = { value = it },
-            )
+        customContent = {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                presetRows.forEach { rowColors ->
-                    val selectedIndex = rowColors.indexOfFirst { it.toArgb() == currentColor.toArgb() }
-                    ColorSwatchPicker(
-                        colors = rowColors,
-                        selectedIndex = selectedIndex,
-                        onSwatchSelected = { index ->
-                            val picked = rowColors.getOrNull(index) ?: return@ColorSwatchPicker
-                            val pickedHsv = colorToHsv(picked)
-                            hue = pickedHsv[0]
-                            saturation = pickedHsv[1]
-                            value = pickedHsv[2]
-                        },
-                        swatchSize = 30.dp,
-                        cellSize = 40.dp,
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier
+                            .size(36.dp)
+                            .squircleBorder(1.dp, COUITheme.colorScheme.outline, CardDefaults.CornerRadius)
+                            .squircleBackground(color = currentColor, cornerRadius = CardDefaults.CornerRadius),
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        text = "#%06X".format(currentColor.toArgb() and 0xFFFFFF),
+                        style = COUITheme.textStyles.headlineXS,
+                        color = COUITheme.colorScheme.labelPrimary,
                     )
                 }
+                HsvHueSlider(
+                    currentHue = hue,
+                    onHueChanged = { newHue -> hue = newHue * 360f },
+                )
+                HsvSaturationSlider(
+                    currentHue = hue,
+                    currentSaturation = saturation,
+                    onSaturationChanged = { saturation = it },
+                )
+                HsvValueSlider(
+                    currentHue = hue,
+                    currentSaturation = saturation,
+                    currentValue = value,
+                    onValueChanged = { value = it },
+                )
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    presetRows.forEach { rowColors ->
+                        val selectedIndex = rowColors.indexOfFirst { it.toArgb() == currentColor.toArgb() }
+                        ColorSwatchPicker(
+                            colors = rowColors,
+                            selectedIndex = selectedIndex,
+                            onSwatchSelected = { index ->
+                                val picked = rowColors.getOrNull(index) ?: return@ColorSwatchPicker
+                                val pickedHsv = colorToHsv(picked)
+                                hue = pickedHsv[0]
+                                saturation = pickedHsv[1]
+                                value = pickedHsv[2]
+                            },
+                            swatchSize = 30.dp,
+                            cellSize = 40.dp,
+                        )
+                    }
+                }
             }
-        }
+        },
+    ) {
         DialogButtonBar(
             negative = DialogButtonBarAction(
                 text = stringResource(Res.string.cancel),

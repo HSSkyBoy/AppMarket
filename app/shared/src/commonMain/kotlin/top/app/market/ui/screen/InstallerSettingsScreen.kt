@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -75,7 +74,6 @@ import top.app.market.viewmodel.InstallerSettingsViewModel
 import org.jetbrains.compose.resources.stringResource
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardListGroup
-import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.blur.MaterialBlurDefaults
 import io.github.suqi8.coui.kmp.layout.DialogButtonBar
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
@@ -89,7 +87,6 @@ import io.github.suqi8.coui.kmp.preference.OverlayDropdownPreference
 import io.github.suqi8.coui.kmp.preference.RadioButtonLocation
 import io.github.suqi8.coui.kmp.preference.RadioButtonPreference
 import io.github.suqi8.coui.kmp.preference.SwitchPreference
-import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.utils.overScrollVertical
 import io.github.suqi8.coui.kmp.utils.rememberCOUIFlingBehavior
 import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
@@ -387,17 +384,12 @@ fun InstallerSettingsScreen(
             OverlayDialog(
                 show = state.showInstallerPicker,
                 title = pickerTitle,
+                summary = stringResource(Res.string.installer_none),
                 backgroundModifier = blur?.backgroundModifier ?: Modifier,
                 backgroundColor = blur?.backgroundColor ?: DialogDefaults.backgroundColor(),
                 materialStroke = blur != null,
                 onDismissRequest = viewModel::dismissThirdPartyInstallerPicker,
             ) {
-                Text(
-                    text = stringResource(Res.string.installer_none),
-                    style = COUITheme.textStyles.bodyM,
-                    color = COUITheme.colorScheme.labelSecondaryVariant,
-                    modifier = Modifier.padding(horizontal = 24.dp),
-                )
                 DialogButtonBar(
                     negative = null,
                     positive = DialogButtonBarAction(
