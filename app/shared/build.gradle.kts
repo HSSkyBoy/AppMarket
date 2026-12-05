@@ -9,7 +9,9 @@ plugins {
 val generatedSrcDir = layout.buildDirectory.dir("generated/projectConfig")
 
 kotlin {
-    jvmToolchain(ProjectConfig.JVM_VERSION)
+    val targetJvm = org.jetbrains.kotlin.gradle.dsl.JvmTarget.fromTarget(
+        ProjectConfig.JVM_TARGET.toString(),
+    )
 
     android {
         androidResources.enable = true
@@ -20,9 +22,17 @@ kotlin {
         }
         minSdk = ProjectConfig.Android.MIN_SDK
         namespace = "${ProjectConfig.PACKAGE_NAME}.app.shared"
+        compilerOptions {
+            jvmTarget.set(targetJvm)
+        }
     }
 
-    jvm("desktop")
+    jvm("desktop") {
+        compilerOptions {
+            jvmTarget.set(targetJvm)
+            freeCompilerArgs.add("-Xjdk-release=${ProjectConfig.JVM_TARGET}")
+        }
+    }
 
     sourceSets {
         val desktopMain = getByName("desktopMain")

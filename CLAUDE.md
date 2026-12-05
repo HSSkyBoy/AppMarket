@@ -89,6 +89,8 @@ Kotlin Multiplatform（Android + Desktop）跨平台应用商店客户端，包�
 
 ## 五、构建与测试验证
 
+构建不绑定单一 JDK 版本，本机（JDK 21–25）与 CI（Microsoft Build of OpenJDK 25）均可直接编译；所有模块的字节码输出目标固定为 `ProjectConfig.JVM_TARGET = 21`（Desktop 端额外启用 `-Xjdk-release=21`），避免 Android 产物出现 D8/R8 不兼容的高版本字节码。
+
 修改代码后，至少执行受影响模块的测试与双平台编译；涉及 UI / COUI 变更时需同步验证 Desktop ProGuard：
 
 ```bash

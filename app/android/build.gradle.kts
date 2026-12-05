@@ -25,8 +25,23 @@ dependencies {
     implementation(libs.focus.api)
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget.set(
+            org.jetbrains.kotlin.gradle.dsl.JvmTarget.fromTarget(
+                ProjectConfig.JVM_TARGET.toString(),
+            ),
+        )
+    }
+}
+
 android {
     namespace = ProjectConfig.PACKAGE_NAME
+    compileOptions {
+        val javaVersion = JavaVersion.toVersion(ProjectConfig.JVM_TARGET)
+        sourceCompatibility = javaVersion
+        targetCompatibility = javaVersion
+    }
     compileSdk {
         version = release(ProjectConfig.Android.COMPILE_SDK) {
             minorApiLevel = ProjectConfig.Android.COMPILE_SDK_MINOR
