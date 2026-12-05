@@ -1,4 +1,4 @@
-﻿package top.app.market.data.remote.xiaomi.platform
+package top.app.market.data.remote.xiaomi.platform
 
 import android.content.Context
 import android.content.pm.PackageManager
@@ -499,9 +499,5 @@ private fun packageVersionCode(context: Context, pkg: String): String {
             pm.getPackageInfo(pkg, 0)
         }
     }.getOrNull() ?: return ""
-    return if (android.os.Build.VERSION.SDK_INT >= 28) {
-        info.longVersionCode.toString()
-    } else {
-        info.versionCode.toString()
-    }
+    return info.longVersionCode.toString()
 }

@@ -1,10 +1,9 @@
-﻿package top.app.market.data.install.backend.root
+package top.app.market.data.install.backend.root
 
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.os.Binder
-import android.os.Build
 import android.os.Bundle
 import android.os.Looper
 import android.os.Parcel
@@ -17,9 +16,7 @@ internal object RootBridgeMain {
     @JvmStatic
     fun main(args: Array<String>) {
         require(args.size >= 2)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            HiddenApiBypass.addHiddenApiExemptions("")
-        }
+        HiddenApiBypass.addHiddenApiExemptions("")
         if (Looper.getMainLooper() == null) Looper.prepareMainLooper()
         startParentWatchdog()
 

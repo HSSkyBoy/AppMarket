@@ -1,4 +1,4 @@
-﻿package top.app.market.data.repository
+package top.app.market.data.repository
 
 import android.content.Context
 import android.content.Intent
@@ -53,7 +53,7 @@ class PackageRepositoryImpl(private val context: Context) : PackageRepository, P
         }
 
     override suspend fun freshInstalledVersionCode(packageName: String): Long? =
-        withContext(Dispatchers.IO) { packageInfo(packageName)?.let(::versionCode) }
+        withContext(Dispatchers.IO) { packageInfo(packageName)?.longVersionCode }
 
     @Synchronized
     private fun installedVersionMap(): Map<String, Long> {
@@ -74,14 +74,14 @@ class PackageRepositoryImpl(private val context: Context) : PackageRepository, P
             pm.getInstalledPackages(0)
         }
         return buildMap {
-            packages.forEach { put(it.packageName, versionCode(it)) }
+            packages.forEach { put(it.packageName, it.longVersionCode) }
         }
     }
 
     override suspend fun onPackageChanged(packageName: String, installed: Boolean): Boolean {
         val packageInfo = if (installed) packageInfo(packageName) else null
         if (installed && packageInfo == null) return false
-        val versionCode = packageInfo?.let(::versionCode)
+        val versionCode = packageInfo?.longVersionCode
         synchronized(this) {
             versionCache = versionCache?.toMutableMap()?.apply {
                 if (versionCode == null) remove(packageName) else put(packageName, versionCode)
@@ -126,10 +126,6 @@ class PackageRepositoryImpl(private val context: Context) : PackageRepository, P
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return runCatching { context.startActivity(intent) }.isSuccess
     }
-
-    @Suppress("DEPRECATION")
-    private fun versionCode(info: PackageInfo): Long =
-        if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
 
     private companion object {
         const val VERSION_CACHE_TTL_MS = 5 * 60 * 1000L

@@ -1,4 +1,4 @@
-﻿package top.app.market.data.remote.xiaomi.platform
+package top.app.market.data.remote.xiaomi.platform
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -159,14 +159,14 @@ class AndroidInstalledPackagesRepositoryImpl(
         val certificateBytes = signingCertificateBytes()
         return InstalledPackage(
             packageName = packageName,
-            versionCode = versionCode(this),
+            versionCode = longVersionCode,
             versionName = versionName.orEmpty(),
             isSystemApp = systemUpdateCandidate,
             installedBy = installedBy(pm, packageName),
             splits = installedModules(this),
             baseApkPath = applicationInfo?.sourceDir.orEmpty(),
             targetSdkVersion = applicationInfo?.targetSdkVersion ?: 0,
-            signature = legacySignatureBytes()?.let(::legacySignatureDigest).orEmpty(),
+            signature = certificateBytes.firstOrNull()?.let(::legacySignatureDigest).orEmpty(),
             signatureList = certificateBytes.map(::certificateDigest).distinct(),
             installOrigin = installOrigin(pm, packageName, systemUpdateCandidate),
             displayName = runCatching { applicationInfo?.loadLabel(pm)?.toString().orEmpty() }.getOrDefault(""),
@@ -180,23 +180,11 @@ class AndroidInstalledPackagesRepositoryImpl(
                 PackageManager.MATCH_DISABLED_COMPONENTS or
                 PackageManager.MATCH_DISABLED_UNTIL_USED_COMPONENTS or
                 PackageManager.GET_PERMISSIONS or
-                signingCertificateQueryFlag() or
+                PackageManager.GET_SIGNING_CERTIFICATES or
                 matchApexFlag()
-
-    @Suppress("DEPRECATION")
-    private fun signingCertificateQueryFlag(): Int =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            PackageManager.GET_SIGNING_CERTIFICATES
-        } else {
-            PackageManager.GET_SIGNATURES
-        }
 
     private fun matchApexFlag(): Int =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) PackageManager.MATCH_APEX else 0
-
-    @Suppress("DEPRECATION")
-    private fun versionCode(info: PackageInfo): Long =
-        if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
 
     private fun isSystemUpdateCandidate(info: PackageInfo, flags: Int): Boolean {
         if (flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0) return true
@@ -232,25 +220,14 @@ class AndroidInstalledPackagesRepositoryImpl(
         return modules.joinToString(separator = "#", prefix = "1:[", postfix = "]")
     }
 
-    @Suppress("DEPRECATION")
-    private fun PackageInfo.legacySignatureBytes(): ByteArray? =
-        signatures?.firstOrNull()?.toByteArray()
-            ?: signingCertificateBytes().firstOrNull()
-
-    @Suppress("DEPRECATION")
     private fun PackageInfo.signingCertificateBytes(): List<ByteArray> = runCatching {
-        val selected = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            signingInfo?.let { info ->
-                if (info.hasPastSigningCertificates()) {
-                    info.signingCertificateHistory
-                } else {
-                    info.apkContentsSigners
-                }
+        signingInfo?.let { info ->
+            if (info.hasPastSigningCertificates()) {
+                info.signingCertificateHistory
+            } else {
+                info.apkContentsSigners
             }
-        } else {
-            signatures
-        }
-        (selected ?: signatures).orEmpty().map { it.toByteArray() }
+        }.orEmpty().map { it.toByteArray() }
     }.getOrDefault(emptyList())
 
     private fun legacySignatureDigest(certificate: ByteArray): String {

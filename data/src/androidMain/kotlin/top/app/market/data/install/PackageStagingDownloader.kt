@@ -1,4 +1,4 @@
-﻿package top.app.market.data.install
+package top.app.market.data.install
 
 import android.content.Context
 import android.content.pm.PackageManager
@@ -63,12 +63,7 @@ internal class PackageStagingDownloader(
             InstallFailureCode.INTEGRITY,
             "Downloaded base APK cannot be parsed",
         )
-        val actualVersion = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            info.longVersionCode
-        } else {
-            @Suppress("DEPRECATION")
-            info.versionCode.toLong()
-        }
+        val actualVersion = info.longVersionCode
         if (info.packageName != request.packageName) {
             throw InstallPipelineException(
                 InstallFailureCode.INTEGRITY,

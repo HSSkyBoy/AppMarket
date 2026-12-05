@@ -274,7 +274,7 @@ AppMarket 能解析各家应用商店的应用详情链接，并在应用内打�
 
 | 平台        | 最低要求                                   | 推荐配置                                     |
 | :---------- | :----------------------------------------- | :------------------------------------------- |
-| **Android** | Android 9.0 (API 28) 以上                  | Android 10+，已授权 Shizuku 或具备 Root 权限 |
+| **Android** | Android 9.0 (API 28) 以上                  | Android 12+，已授权 Shizuku 或具备 Root 权限 |
 | **Windows** | Windows 10 x64 / ARM64                     | 安装 JRE/JDK 21+                             |
 | **macOS**   | macOS 12 Monterey 以上                     | Apple Silicon (M系列) 或 Intel x86_64        |
 | **Linux**   | 主流现代发行版（Ubuntu 20.04+、Fedora 等） | 带有 X11 或 Wayland 环境                     |

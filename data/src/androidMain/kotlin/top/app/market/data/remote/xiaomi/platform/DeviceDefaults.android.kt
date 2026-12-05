@@ -1,4 +1,4 @@
-﻿package top.app.market.data.remote.xiaomi.platform
+package top.app.market.data.remote.xiaomi.platform
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -144,7 +144,7 @@ private fun String.majorVersion(): String = Regex("[0-9]+").find(this)?.value.or
 @Suppress("DEPRECATION")
 private fun packageVersionCode(context: Context, pkg: String): String = runCatching {
     val info = context.packageManager.getPackageInfo(pkg, 0)
-    (if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()).toString()
+    info.longVersionCode.toString()
 }.getOrDefault("")
 
 private fun readIslandVersion(context: Context): String = runCatching {
