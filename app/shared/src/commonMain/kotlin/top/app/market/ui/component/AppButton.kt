@@ -1,9 +1,8 @@
-﻿package top.app.market.ui.component
+package top.app.market.ui.component
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
@@ -220,7 +219,7 @@ fun AppCompactButton(
 
 @Composable
 private fun tintedContainerColor(): Color =
-    COUITheme.colorScheme.primary.copy(alpha = if (isSystemInDarkTheme()) 0.2f else 0.08f)
+    COUITheme.colorScheme.primary.copy(alpha = if (COUITheme.colorScheme.isDark) 0.2f else 0.08f)
 
 @Composable
 private fun appTintedButtonColors(): ButtonColors = ButtonDefaults.buttonColors(

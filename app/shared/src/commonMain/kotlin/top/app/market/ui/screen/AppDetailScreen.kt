@@ -747,6 +747,7 @@ private fun AppDetailContent(
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth(),
+            flingBehavior = rememberCOUIFlingBehavior(),
             contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {

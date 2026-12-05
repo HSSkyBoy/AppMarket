@@ -98,6 +98,7 @@ import io.github.suqi8.coui.kmp.icon.extended.Create
 import io.github.suqi8.coui.kmp.icon.extended.Play
 import io.github.suqi8.coui.kmp.icon.extended.Search
 import io.github.suqi8.coui.kmp.icon.extended.Settings
+import io.github.suqi8.coui.kmp.icon.extended.Store
 import io.github.suqi8.coui.kmp.icon.extended.Update
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import kotlin.math.abs
@@ -437,7 +438,7 @@ private val MainTab.icon
     get() = when (this) {
         MainTab.Today -> COUIIcons.Create
         MainTab.Games -> COUIIcons.Play
-        MainTab.Apps -> COUIIcons.Create
+        MainTab.Apps -> COUIIcons.Store
         MainTab.Updates -> COUIIcons.Update
         MainTab.Search -> COUIIcons.Search
         MainTab.Settings -> COUIIcons.Settings

@@ -71,7 +71,6 @@ import top.app.market.ui.component.AdaptiveTopAppBar
 import top.app.market.ui.component.AppRow
 import top.app.market.ui.component.LoadingBox
 import top.app.market.ui.component.PageVerticalPadding
-import top.app.market.ui.component.blur.BlurredBar
 import top.app.market.ui.component.blur.rememberBlurBackdrop
 import top.app.market.ui.model.AppActionKind
 import top.app.market.ui.navigation.AppDetailPreloadManager
@@ -202,52 +201,51 @@ fun SearchTab(
 
     Scaffold(
         topBar = {
-            BlurredBar(backdrop = backdrop, blurActive = blurActive) {
-                AdaptiveTopAppBar(
-                    title = stringResource(Res.string.nav_search),
-                    color = barColor,
-                    scrollBehavior = scrollBehavior,
-                    bottomContent = {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
+            AdaptiveTopAppBar(
+                title = stringResource(Res.string.nav_search),
+                color = barColor,
+                backdrop = backdrop.takeIf { blurActive },
+                scrollBehavior = scrollBehavior,
+                bottomContent = {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        InputField(
+                            query = state.keyword,
+                            onQueryChange = viewModel::setKeyword,
+                            onSearch = {
+                                viewModel.runSearch()
+                                dismissSearchInput()
+                            },
+                            expanded = searchExpanded,
+                            onExpandedChange = { searchExpanded = it },
+                            label = stringResource(Res.string.search_hint),
+                            interactionSource = interactionSource,
+                            modifier = Modifier
+                                .focusRequester(focusRequester)
+                                .weight(1f)
+                                .padding(horizontal = 12.dp)
+                                .padding(bottom = 6.dp).then(collapsingTopPadding),
+                        )
+                        AnimatedVisibility(
+                            visible = searchActive,
+                            enter = expandHorizontally() + fadeIn(),
+                            exit = shrinkHorizontally() + fadeOut(),
                         ) {
-                            InputField(
-                                query = state.keyword,
-                                onQueryChange = viewModel::setKeyword,
-                                onSearch = {
-                                    viewModel.runSearch()
-                                    dismissSearchInput()
-                                },
-                                expanded = searchExpanded,
-                                onExpandedChange = { searchExpanded = it },
-                                label = stringResource(Res.string.search_hint),
-                                interactionSource = interactionSource,
+                            Text(
+                                text = stringResource(Res.string.cancel),
+                                fontWeight = FontWeight.Bold,
+                                color = COUITheme.colorScheme.primary,
                                 modifier = Modifier
-                                    .focusRequester(focusRequester)
-                                    .weight(1f)
-                                    .padding(horizontal = 12.dp)
-                                    .padding(bottom = 6.dp).then(collapsingTopPadding),
+                                    .padding(start = 4.dp, end = 16.dp)
+                                    .padding(bottom = 6.dp).then(collapsingTopPadding)
+                                    .clickable(interactionSource = null, indication = null, onClick = cancelSearch),
                             )
-                            AnimatedVisibility(
-                                visible = searchActive,
-                                enter = expandHorizontally() + fadeIn(),
-                                exit = shrinkHorizontally() + fadeOut(),
-                            ) {
-                                Text(
-                                    text = stringResource(Res.string.cancel),
-                                    fontWeight = FontWeight.Bold,
-                                    color = COUITheme.colorScheme.primary,
-                                    modifier = Modifier
-                                        .padding(start = 4.dp, end = 16.dp)
-                                        .padding(bottom = 6.dp).then(collapsingTopPadding)
-                                        .clickable(interactionSource = null, indication = null, onClick = cancelSearch),
-                                )
-                            }
                         }
-                    },
-                )
-            }
+                    }
+                },
+            )
         },
     ) { innerPadding ->
         val backdropModifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier

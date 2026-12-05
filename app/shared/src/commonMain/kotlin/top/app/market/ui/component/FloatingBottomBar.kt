@@ -1,4 +1,4 @@
-﻿// Adapted from compose-miuix-ui example (IosLiquidGlassNavigationBar) — Apache 2.0.
+// Adapted from compose-miuix-ui example (IosLiquidGlassNavigationBar) — Apache 2.0.
 // Behavior mirrored from KernelSU's Miuix floating bottom bar.
 
 package top.app.market.ui.component
@@ -8,7 +8,6 @@ import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -237,7 +236,7 @@ private fun FloatingBottomBarImpl(
     isBlurEnabled: Boolean,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val isDark = isSystemInDarkTheme()
+    val isDark = COUITheme.colorScheme.isDark
     val pillShape = remember { CircleShape }
     val accentColor = COUITheme.colorScheme.primary
     val tabContentColor = COUITheme.colorScheme.labelPrimary

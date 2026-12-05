@@ -1,4 +1,4 @@
-﻿package top.app.market.ui.screen
+package top.app.market.ui.screen
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -114,6 +114,7 @@ import io.github.suqi8.coui.kmp.preference.SwitchPreference
 import io.github.suqi8.coui.kmp.squircle.squircleBackground
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.utils.overScrollVertical
+import io.github.suqi8.coui.kmp.utils.rememberCOUIFlingBehavior
 import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
 
 private const val DEFAULT_SEED_COLOR = 0xFF5B7CFFL
@@ -206,6 +207,7 @@ private fun ThemeSettingsContent(
                 .scrollEndHaptic()
                 .overScrollVertical()
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
+            flingBehavior = rememberCOUIFlingBehavior(),
             contentPadding = PaddingValues(
                 start = innerPadding.calculateStartPadding(layoutDirection),
                 end = innerPadding.calculateEndPadding(layoutDirection),
@@ -510,7 +512,7 @@ private fun PaletteDots(modifier: Modifier = Modifier) {
         listOf(
             COUITheme.colorScheme.primary,
             COUITheme.colorScheme.secondary,
-            COUITheme.colorScheme.secondary,
+            COUITheme.colorScheme.containerTheme,
         ).forEach { color ->
             Box(
                 Modifier

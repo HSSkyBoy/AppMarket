@@ -562,7 +562,7 @@ private fun UpdateChangeLogText(
                                 Brush.horizontalGradient(
                                     listOf(
                                         Color.Transparent,
-                                        COUITheme.colorScheme.card
+                                        COUITheme.colorScheme.cardBackground
                                     ),
                                 ),
                             ),
@@ -573,7 +573,7 @@ private fun UpdateChangeLogText(
                             color = actionColor,
                             onClick = { onExpandedChange(true) },
                             onLongPress = onLongPress,
-                            modifier = Modifier.background(COUITheme.colorScheme.card),
+                            modifier = Modifier.background(COUITheme.colorScheme.cardBackground),
                         )
                     }
                 }

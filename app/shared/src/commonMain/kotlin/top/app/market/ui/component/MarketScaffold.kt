@@ -426,29 +426,27 @@ fun MarketScaffold(
     Scaffold(
         modifier = modifier,
         topBar = {
-            BlurredBar(backdrop = backdrop, blurActive = blurActive) {
-                AdaptiveTopAppBar(
-                    title = title,
-                    color = barColor,
-                    backdrop = backdrop.takeIf { blurActive },
-                    scrollBehavior = scrollBehavior,
-                    navigationIcon = {
-                        val layoutDirection = LocalLayoutDirection.current
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                imageVector = COUIIcons.Back,
-                                contentDescription = stringResource(Res.string.back),
-                                tint = COUITheme.colorScheme.labelPrimary,
-                                modifier = Modifier.graphicsLayer {
-                                    scaleX = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
-                                },
-                            )
-                        }
-                    },
-                    actions = actions,
-                    bottomContent = { bottomContent(scrollBehavior) },
-                )
-            }
+            AdaptiveTopAppBar(
+                title = title,
+                color = barColor,
+                backdrop = backdrop.takeIf { blurActive },
+                scrollBehavior = scrollBehavior,
+                navigationIcon = {
+                    val layoutDirection = LocalLayoutDirection.current
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = COUIIcons.Back,
+                            contentDescription = stringResource(Res.string.back),
+                            tint = COUITheme.colorScheme.labelPrimary,
+                            modifier = Modifier.graphicsLayer {
+                                scaleX = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
+                            },
+                        )
+                    }
+                },
+                actions = actions,
+                bottomContent = { bottomContent(scrollBehavior) },
+            )
         },
     ) { innerPadding ->
         val backdropModifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier
@@ -476,15 +474,13 @@ fun MainTabScaffold(
 
     Scaffold(
         topBar = {
-            BlurredBar(backdrop = backdrop, blurActive = blurActive) {
-                AdaptiveTopAppBar(
-                    title = title,
-                    color = barColor,
-                    backdrop = backdrop.takeIf { blurActive },
-                    scrollBehavior = scrollBehavior,
-                    actions = actions,
-                )
-            }
+            AdaptiveTopAppBar(
+                title = title,
+                color = barColor,
+                backdrop = backdrop.takeIf { blurActive },
+                scrollBehavior = scrollBehavior,
+                actions = actions,
+            )
         },
     ) { innerPadding ->
         val backdropModifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier
@@ -608,7 +604,7 @@ fun Modifier.deferredTopPadding(top: () -> Dp): Modifier = layout { measurable, 
 val PageVerticalPadding = 12.dp
 
 /**
- * Section header used across every screen. Wraps Miuix [SmallTitle] with a single, uniform
+ * Section header used across every screen. Wraps COUI [SmallTitle] with a single, uniform
  * [insideMargin] so the top gap above every section title is identical app-wide regardless of what
  * precedes it — 20.dp, slightly larger than [PageVerticalPadding] to set groups apart. To keep
  * that gap uniform, the element directly above a [SectionTitle] must not add its own bottom

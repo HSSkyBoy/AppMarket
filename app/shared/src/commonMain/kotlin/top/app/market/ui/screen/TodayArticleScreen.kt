@@ -1,4 +1,4 @@
-﻿package top.app.market.ui.screen
+package top.app.market.ui.screen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -72,6 +72,7 @@ import io.github.suqi8.coui.kmp.squircle.squircleBorder
 import io.github.suqi8.coui.kmp.squircle.squircleClip
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.utils.overScrollVertical
+import io.github.suqi8.coui.kmp.utils.rememberCOUIFlingBehavior
 import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -288,6 +289,7 @@ private fun ArticleContent(
             .scrollEndHaptic()
             .overScrollVertical()
             .nestedScroll(scrollBehavior.nestedScrollConnection),
+        flingBehavior = rememberCOUIFlingBehavior(),
         contentPadding = PaddingValues(
             start = safePadding.calculateStartPadding(layoutDirection),
             top = safePadding.calculateTopPadding(),

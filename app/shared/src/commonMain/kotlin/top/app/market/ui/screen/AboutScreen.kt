@@ -2,7 +2,6 @@ package top.app.market.ui.screen
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -96,6 +95,7 @@ import io.github.suqi8.coui.kmp.preference.ArrowPreference
 import io.github.suqi8.coui.kmp.squircle.squircleClip
 import io.github.suqi8.coui.kmp.theme.COUITheme.colorScheme
 import io.github.suqi8.coui.kmp.utils.overScrollVertical
+import io.github.suqi8.coui.kmp.utils.rememberCOUIFlingBehavior
 import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
 
 @Composable
@@ -201,7 +201,7 @@ private fun AboutContent(
 
     val backdrop = rememberBlurBackdrop()
 
-    val isDark = isSystemInDarkTheme()
+    val isDark = colorScheme.isDark
     val blurEnabled by rememberBlurEnabled()
     val effectBackground = remember { isRuntimeShaderSupported() }
 
@@ -330,6 +330,7 @@ private fun AboutContent(
                 .scrollEndHaptic()
                 .overScrollVertical()
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
+            flingBehavior = rememberCOUIFlingBehavior(),
             contentPadding = PaddingValues(
                 top = scrollPadding.calculateTopPadding(),
                 start = scrollPadding.calculateStartPadding(layoutDirection),
@@ -364,8 +365,7 @@ private fun AboutContent(
                             } else Modifier
                         )
                     val cardColors = CardDefaults.defaultColors(
-                        if (backdrop != null && blurEnabled) Color.Transparent else colorScheme.cardBackground,
-                        Color.Transparent,
+                        color = if (backdrop != null && blurEnabled) Color.Transparent else colorScheme.cardBackground,
                     )
                     SectionTitle(text = stringResource(Res.string.about_project), topPadding = 0.dp)
                     Card(modifier = cardModifier, colors = cardColors) {

@@ -72,10 +72,10 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import io.github.suqi8.coui.kmp.basic.Chip
 import io.github.suqi8.coui.kmp.basic.PullToRefresh
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.rememberPullToRefreshState
-import io.github.suqi8.coui.kmp.squircle.squircleSurface
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.utils.overScrollVertical
 import io.github.suqi8.coui.kmp.utils.rememberCOUIFlingBehavior
@@ -303,17 +303,10 @@ private fun <T> SelectionChips(
     ) {
         items.forEach { item ->
             val isSelected = item == selected
-            Text(
-                text = label(item),
-                style = COUITheme.textStyles.bodyXL,
-                color = if (isSelected) COUITheme.colorScheme.onPrimary else COUITheme.colorScheme.labelPrimary,
-                modifier = Modifier
-                    .squircleSurface(
-                        color = if (isSelected) COUITheme.colorScheme.primary else COUITheme.colorScheme.cardBackground,
-                        cornerRadius = 14.dp,
-                    )
-                    .clickable { onSelect(item) }
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
+            Chip(
+                selected = isSelected,
+                onClick = { onSelect(item) },
+                label = label(item),
             )
         }
     }

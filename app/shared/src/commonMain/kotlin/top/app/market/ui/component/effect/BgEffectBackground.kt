@@ -1,8 +1,7 @@
-﻿package top.app.market.ui.component.effect
+package top.app.market.ui.component.effect
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Spacer
@@ -38,7 +37,7 @@ fun BgEffectBackground(
     ) {
         val surface = COUITheme.colorScheme.backgroundWithCard
         val deviceType = if (rememberIsWideScreen()) DeviceType.PAD else DeviceType.PHONE
-        val isDarkTheme = isSystemInDarkTheme()
+        val isDarkTheme = COUITheme.colorScheme.isDark
         val painter = remember { BgEffectPainter() }
 
         val preset = remember(deviceType, isDarkTheme) {
