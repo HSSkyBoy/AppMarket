@@ -67,23 +67,22 @@ android {
     val keystorePwd = properties.getProperty("KEYSTORE_PASS") ?: System.getenv("KEYSTORE_PASS")
     val alias = properties.getProperty("KEY_ALIAS") ?: System.getenv("KEY_ALIAS")
     val pwd = properties.getProperty("KEY_PASSWORD") ?: System.getenv("KEY_PASSWORD")
-    if (keystorePath != null) {
-        signingConfigs {
+    signingConfigs {
+        if (keystorePath != null) {
             register("github") {
                 storeFile = file(keystorePath)
                 storePassword = keystorePwd
                 keyAlias = alias
                 keyPassword = pwd
-                enableV3Signing = true
-                enableV4Signing = true
             }
+        } else {
+            register("release")
         }
-    } else {
-        signingConfigs {
-            register("release") {
-                enableV3Signing = true
-                enableV4Signing = true
-            }
+        configureEach {
+            enableV1Signing = false
+            enableV2Signing = false
+            enableV3Signing = true
+            enableV4Signing = true
         }
     }
 

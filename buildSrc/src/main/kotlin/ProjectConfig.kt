@@ -6,7 +6,7 @@ object ProjectConfig {
     const val JVM_TARGET = 21
 
     object Android {
-        const val MIN_SDK = 26
+        const val MIN_SDK = 28
         const val TARGET_SDK = 37
         const val COMPILE_SDK = 37
         const val COMPILE_SDK_MINOR = 2

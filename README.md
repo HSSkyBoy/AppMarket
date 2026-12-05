@@ -8,7 +8,7 @@
 [![Compose Multiplatform](https://img.shields.io/badge/Compose%20Multiplatform-1.12.0-blue?logo=jetpackcompose)](https://github.com/JetBrains/compose-multiplatform)
 [![COUI](https://img.shields.io/badge/UI-COUI%202.1.0-0A59F7.svg)](https://github.com/suqi8/coui)
 [![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Desktop-green.svg)](https://github.com/HSSkyBoy/AppMarket)
-[![Android Min SDK](<https://img.shields.io/badge/Android-8.0%2B%20(API%2026%2B)-brightgreen.svg?logo=android>)](https://android.com)
+[![Android Min SDK](<https://img.shields.io/badge/Android-9.0%2B%20(API%2028%2B)-brightgreen.svg?logo=android>)](https://android.com)
 [![JDK](https://img.shields.io/badge/JDK-21--25-orange.svg?logo=openjdk)](https://openjdk.org)
 
 ---
@@ -237,7 +237,7 @@ AppMarket 能解析各家应用商店的应用详情链接，并在应用内打�
 ### 环境要求
 
 - **JDK 21 ～ 25**（支持直接使用 **Microsoft Build of OpenJDK 25** 等 JDK 25 进行本机开发与 CI 构建；Android 与 Desktop 产物字节码目标固定为 **Java 21**，无需强制安装 JDK 21）
-- **Android SDK**（编译 Android 客户端需要，`compileSdk = 37`, `minSdk = 26`）
+- **Android SDK**（编译 Android 客户端需要，`compileSdk = 37`, `minSdk = 28`）
 - **Gradle**（推荐使用项目自带的 Gradle Wrapper）
 
 ### 常用命令
@@ -274,7 +274,7 @@ AppMarket 能解析各家应用商店的应用详情链接，并在应用内打�
 
 | 平台        | 最低要求                                   | 推荐配置                                     |
 | :---------- | :----------------------------------------- | :------------------------------------------- |
-| **Android** | Android 8.0 (API 26) 以上                  | Android 10+，已授权 Shizuku 或具备 Root 权限 |
+| **Android** | Android 9.0 (API 28) 以上                  | Android 10+，已授权 Shizuku 或具备 Root 权限 |
 | **Windows** | Windows 10 x64 / ARM64                     | 安装 JRE/JDK 21+                             |
 | **macOS**   | macOS 12 Monterey 以上                     | Apple Silicon (M系列) 或 Intel x86_64        |
 | **Linux**   | 主流现代发行版（Ubuntu 20.04+、Fedora 等） | 带有 X11 或 Wayland 环境                     |
