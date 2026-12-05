@@ -92,3 +92,15 @@ val generateVersionInfo = tasks.register<GenerateVersionInfoTask>("generateVersi
 tasks.named("generateComposeResClass").configure {
     dependsOn(generateVersionInfo)
 }
+
+configurations.configureEach {
+    if (name.startsWith("desktop", ignoreCase = true)) {
+        resolutionStrategy.dependencySubstitution {
+            substitute(module("io.github.suqi8.coui.kmp:coui-shader"))
+                .using(project(":compat:coui-shader"))
+            substitute(module("io.github.suqi8.coui.kmp:coui-shader-desktop"))
+                .using(project(":compat:coui-shader"))
+        }
+    }
+}
+

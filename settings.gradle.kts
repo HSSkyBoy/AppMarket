@@ -40,6 +40,7 @@ plugins {
 
 include(":domain")
 include(":data")
+include(":compat:coui-shader")
 include(":app:shared")
 include(":app:android")
 include(":app:desktop")
