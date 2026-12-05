@@ -1,14 +1,9 @@
 package top.app.market
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
@@ -49,7 +44,6 @@ import top.app.market.resources.install_permission_message
 import top.app.market.resources.install_permission_settings_unavailable
 import top.app.market.resources.install_permission_title
 import top.app.market.resources.installer_delta_fallback_toast
-import top.app.market.ui.component.AppTextButton
 import top.app.market.ui.component.AppUpdateDialog
 import top.app.market.ui.navigation.AppNavigation
 import top.app.market.ui.theme.LocalEnableBlur
@@ -63,8 +57,9 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import io.github.suqi8.coui.kmp.basic.ButtonDefaults
 import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.layout.DialogButtonBar
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.theme.ColorSchemeMode
 import io.github.suqi8.coui.kmp.theme.LocalContentColor
@@ -178,16 +173,12 @@ fun App(
         }
         val baseColors = controller.currentColors()
         val themeColors = if (amoledDark && themeIsDark) {
+            // 只將底層與頂/底欄背景設為純黑，保留 COUI 原生浮層與半透明卡片層次
             baseColors.copy(
                 background = Color.Black,
                 backgroundWithCard = Color.Black,
                 backgroundElevated = Color.Black,
                 backgroundElevatedWithCard = Color.Black,
-                surface = Color(0xFF141414),
-                surfaceWithCard = Color.Black,
-                card = Color(0xFF141414),
-                cardBackground = Color(0xFF121212),
-                surfaceContainerHighest = Color(0xFF1A1A1A),
                 bar = Color.Black,
                 bottomBar = Color.Black,
             )
@@ -254,28 +245,27 @@ private fun InstallFailureDialog(
         title = stringResource(Res.string.install_failed_title),
         onDismissRequest = onDismiss,
     ) {
-        Column(
-            modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        SelectionContainer(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 320.dp)
+                .padding(horizontal = 24.dp)
+                .verticalScroll(rememberScrollState()),
         ) {
-            SelectionContainer(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 320.dp)
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                Text(
-                    text = message,
-                    color = COUITheme.colorScheme.labelPrimary,
-                )
-            }
-            AppTextButton(
-                modifier = Modifier.fillMaxWidth(),
-                text = stringResource(Res.string.confirm),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-                onClick = onDismiss,
+            Text(
+                text = message,
+                color = COUITheme.colorScheme.labelPrimary,
+                style = COUITheme.textStyles.bodyM,
             )
         }
+        DialogButtonBar(
+            negative = null,
+            positive = DialogButtonBarAction(
+                text = stringResource(Res.string.confirm),
+                recommended = true,
+                onClick = onDismiss,
+            ),
+        )
     }
 }
 
@@ -290,29 +280,23 @@ private fun UnknownSourcesPermissionDialog(
         title = stringResource(Res.string.install_permission_title),
         onDismissRequest = onDismiss,
     ) {
-        Column(
-            modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = stringResource(Res.string.install_permission_message),
-                color = COUITheme.colorScheme.labelPrimary,
-            )
-            Row(modifier = Modifier.fillMaxWidth()) {
-                AppTextButton(
-                    modifier = Modifier.weight(1f),
-                    text = stringResource(Res.string.cancel),
-                    onClick = onDismiss,
-                )
-                Spacer(Modifier.width(16.dp))
-                AppTextButton(
-                    modifier = Modifier.weight(1f),
-                    text = stringResource(Res.string.go_to_settings),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                    onClick = onOpenSettings,
-                )
-            }
-        }
+        Text(
+            text = stringResource(Res.string.install_permission_message),
+            color = COUITheme.colorScheme.labelPrimary,
+            style = COUITheme.textStyles.bodyM,
+            modifier = Modifier.padding(horizontal = 24.dp),
+        )
+        DialogButtonBar(
+            negative = DialogButtonBarAction(
+                text = stringResource(Res.string.cancel),
+                onClick = onDismiss,
+            ),
+            positive = DialogButtonBarAction(
+                text = stringResource(Res.string.go_to_settings),
+                recommended = true,
+                onClick = onOpenSettings,
+            ),
+        )
     }
 }
 

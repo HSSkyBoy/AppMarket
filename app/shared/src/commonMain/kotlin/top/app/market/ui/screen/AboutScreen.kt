@@ -24,8 +24,8 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -46,7 +46,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.koinInject
 import top.app.market.platform.UiPlatform
@@ -64,17 +63,23 @@ import top.app.market.resources.checking_for_updates
 import top.app.market.resources.ic_launcher
 import top.app.market.viewmodel.AppUpdateEvent
 import top.app.market.viewmodel.AppUpdateViewModel
-import top.app.market.ui.component.SectionTitle
+import top.app.market.ui.component.CouiVerticalScrollBar
+import top.app.market.ui.component.PageHorizontalPadding
+import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.component.blur.BlurredBar
 import top.app.market.ui.component.blur.ColorBlendToken
+import top.app.market.ui.component.blur.LocalPageBackdrop
 import top.app.market.ui.component.blur.rememberBlurBackdrop
 import top.app.market.ui.component.blur.rememberBlurEnabled
+import top.app.market.ui.component.blur.rememberMaterialBackdropProvider
+import top.app.market.ui.component.blur.rememberPopupMaterialBlur
 import top.app.market.ui.component.effect.BgEffectBackground
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardDefaults
+import io.github.suqi8.coui.kmp.basic.CardListGroup
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.IconButton
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
@@ -89,10 +94,16 @@ import io.github.suqi8.coui.kmp.blur.BlurDefaults
 import io.github.suqi8.coui.kmp.blur.isRuntimeShaderSupported
 import io.github.suqi8.coui.kmp.blur.layerBackdrop
 import io.github.suqi8.coui.kmp.blur.textureBlur
+import io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop
+import io.github.suqi8.coui.kmp.effect.LocalPopupMaterialBlur
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Back
 import io.github.suqi8.coui.kmp.preference.ArrowPreference
+import io.github.suqi8.coui.kmp.preference.PreferenceCategory
+import io.github.suqi8.coui.kmp.preference.PreferenceCategoryDefaults
+import io.github.suqi8.coui.kmp.squircle.SquircleShape
 import io.github.suqi8.coui.kmp.squircle.squircleClip
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.theme.COUITheme.colorScheme
 import io.github.suqi8.coui.kmp.utils.overScrollVertical
 import io.github.suqi8.coui.kmp.utils.rememberCOUIFlingBehavior
@@ -125,47 +136,56 @@ fun AboutScreen(
     val collapsed by remember { derivedStateOf { scrollProgress.value == 1f } }
 
     val backdrop = rememberBlurBackdrop()
+    val materialBackdrop = rememberMaterialBackdropProvider(backdrop)
+    val popupBlur = rememberPopupMaterialBlur(backdrop)
     val blurActive = backdrop != null && collapsed
 
     Scaffold(
         topBar = {
-            BlurredBar(backdrop = backdrop, blurActive = blurActive) {
-                SmallTopAppBar(
-                    title = stringResource(Res.string.about_title),
-                    scrollBehavior = scrollBehavior,
-                    color = if (blurActive || !collapsed) Color.Transparent else colorScheme.backgroundWithCard,
-                    titleColor = colorScheme.labelPrimary.copy(
-                        alpha = ((scrollProgress.value - 0.35f) / 0.65f).coerceIn(0f, 1f)
-                    ),
-                    navigationIcon = {
-                        val layoutDirection = LocalLayoutDirection.current
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                imageVector = COUIIcons.Back,
-                                contentDescription = stringResource(Res.string.back),
-                                tint = colorScheme.labelPrimary,
-                                modifier = Modifier.graphicsLayer {
-                                    scaleX = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
-                                },
-                            )
-                        }
-                    },
-                )
+            CompositionLocalProvider(LocalMaterialBackdrop provides materialBackdrop) {
+                BlurredBar(backdrop = backdrop, blurActive = blurActive) {
+                    SmallTopAppBar(
+                        title = stringResource(Res.string.about_title),
+                        scrollBehavior = scrollBehavior,
+                        color = if (blurActive || !collapsed) Color.Transparent else colorScheme.backgroundWithCard,
+                        titleColor = colorScheme.labelPrimary.copy(
+                            alpha = ((scrollProgress.value - 0.35f) / 0.65f).coerceIn(0f, 1f)
+                        ),
+                        navigationIcon = {
+                            val layoutDirection = LocalLayoutDirection.current
+                            IconButton(onClick = onBack) {
+                                Icon(
+                                    imageVector = COUIIcons.Back,
+                                    contentDescription = stringResource(Res.string.back),
+                                    tint = colorScheme.labelPrimary,
+                                    modifier = Modifier.graphicsLayer {
+                                        scaleX = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
+                                    },
+                                )
+                            }
+                        },
+                    )
+                }
             }
         },
         contentWindowInsets = WindowInsets.systemBars
             .add(WindowInsets.displayCutout)
             .only(WindowInsetsSides.Horizontal),
     ) { innerPadding ->
-        Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
-            AboutContent(
-                updateViewModel = updateViewModel,
-                innerPadding = innerPadding,
-                scrollBehavior = scrollBehavior,
-                lazyListState = lazyListState,
-                scrollProgress = scrollProgress,
-                onOpenUrl = onOpenUrl,
-            )
+        CompositionLocalProvider(
+            LocalPageBackdrop provides backdrop,
+            LocalPopupMaterialBlur provides popupBlur,
+        ) {
+            Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+                AboutContent(
+                    updateViewModel = updateViewModel,
+                    innerPadding = innerPadding,
+                    scrollBehavior = scrollBehavior,
+                    lazyListState = lazyListState,
+                    scrollProgress = scrollProgress,
+                    onOpenUrl = onOpenUrl,
+                )
+            }
         }
     }
 }
@@ -294,7 +314,7 @@ private fun AboutContent(
                         if (backdrop != null) {
                             Modifier.textureBlur(
                                 backdrop = backdrop,
-                                shape = RoundedCornerShape(16.dp),
+                                shape = SquircleShape(CardDefaults.CornerRadius),
                                 blurRadius = 150f,
                                 noiseCoefficient = BlurDefaults.NoiseCoefficient,
                                 colors = BlurColors(blendColors = logoBlend),
@@ -305,8 +325,8 @@ private fun AboutContent(
                     ),
                 text = misc.VersionInfo.APP_NAME,
                 color = colorScheme.labelPrimary,
+                style = COUITheme.textStyles.display,
                 fontWeight = FontWeight.Bold,
-                fontSize = 35.sp,
             )
             Text(
                 modifier = Modifier
@@ -318,188 +338,139 @@ private fun AboutContent(
                     },
                 color = colorScheme.labelSecondaryVariant,
                 text = "v${misc.VersionInfo.VERSION_NAME} (${misc.VersionInfo.VERSION_CODE})",
-                fontSize = 14.sp,
+                style = COUITheme.textStyles.bodyM,
                 textAlign = TextAlign.Center,
             )
         }
 
-        LazyColumn(
-            state = lazyListState,
-            modifier = Modifier
-                .fillMaxSize()
-                .scrollEndHaptic()
-                .overScrollVertical()
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
-            flingBehavior = rememberCOUIFlingBehavior(),
-            contentPadding = PaddingValues(
-                top = scrollPadding.calculateTopPadding(),
-                start = scrollPadding.calculateStartPadding(layoutDirection),
-                end = scrollPadding.calculateEndPadding(layoutDirection),
-            ),
-        ) {
-            item(key = "logoSpacer") {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(logoHeightDp + 52.dp + logoPadding.calculateTopPadding() - scrollPadding.calculateTopPadding() + 126.dp),
-                    contentAlignment = Alignment.TopCenter,
-                    content = { },
-                )
-            }
-
-            item(key = "about") {
-                Column(modifier = Modifier.heightIn(min = with(density) { viewportHeight.toDp() }).padding(bottom = 12.dp)) {
-                    val cardModifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp)
-                        .then(
-                            if (backdrop != null) {
-                                Modifier.textureBlur(
-                                    backdrop = backdrop,
-                                    shape = RoundedCornerShape(16.dp),
-                                    blurRadius = 60f,
-                                    noiseCoefficient = BlurDefaults.NoiseCoefficient,
-                                    colors = BlurColors(blendColors = cardBlendColors),
-                                    enabled = true,
-                                )
-                            } else Modifier
-                        )
-                    val cardColors = CardDefaults.defaultColors(
-                        color = if (backdrop != null && blurEnabled) Color.Transparent else colorScheme.cardBackground,
+        Box(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = lazyListState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+                flingBehavior = rememberCOUIFlingBehavior(),
+                contentPadding = PaddingValues(
+                    top = scrollPadding.calculateTopPadding(),
+                    start = scrollPadding.calculateStartPadding(layoutDirection),
+                    end = scrollPadding.calculateEndPadding(layoutDirection),
+                ),
+            ) {
+                item(key = "logoSpacer") {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(logoHeightDp + 52.dp + logoPadding.calculateTopPadding() - scrollPadding.calculateTopPadding() + 126.dp),
+                        contentAlignment = Alignment.TopCenter,
+                        content = { },
                     )
-                    SectionTitle(text = stringResource(Res.string.about_project), topPadding = 0.dp)
-                    Card(modifier = cardModifier, colors = cardColors) {
-                        ArrowPreference(
-                            title = stringResource(Res.string.check_for_updates),
-                            summary = if (isChecking) {
-                                stringResource(Res.string.checking_for_updates)
-                            } else {
-                                stringResource(Res.string.check_for_updates_summary)
-                            },
-                            onClick = {
-                                if (!isChecking) {
-                                    updateViewModel.checkForUpdate(misc.VersionInfo.VERSION_NAME, manual = true)
-                                }
-                            },
-                        )
-                        ArrowPreference(
-                            title = "GitHub",
-                            summary = "github.com/HSSkyBoy/AppMarket",
-                            onClick = { onOpenUrl("https://github.com/HSSkyBoy/AppMarket") },
-                        )
-                    }
-                    SectionTitle(text = stringResource(Res.string.about_open_source_licenses))
-                    Card(modifier = cardModifier, colors = cardColors) {
-                        ArrowPreference(
-                            title = "AndroidX Activity",
-                            summary = "developer.android.com/jetpack/androidx/releases/activity",
-                            onClick = { onOpenUrl("https://developer.android.com/jetpack/androidx/releases/activity") },
-                        )
-                        ArrowPreference(
-                            title = "AndroidX Core",
-                            summary = "developer.android.com/jetpack/androidx/releases/core",
-                            onClick = { onOpenUrl("https://developer.android.com/jetpack/androidx/releases/core") },
-                        )
-                        ArrowPreference(
-                            title = "AndroidX DataStore",
-                            summary = "developer.android.com/jetpack/androidx/releases/datastore",
-                            onClick = { onOpenUrl("https://developer.android.com/jetpack/androidx/releases/datastore") },
-                        )
-                        ArrowPreference(
-                            title = "AndroidX Lifecycle",
-                            summary = "developer.android.com/jetpack/androidx/releases/lifecycle",
-                            onClick = { onOpenUrl("https://developer.android.com/jetpack/androidx/releases/lifecycle") },
-                        )
-                        ArrowPreference(
-                            title = "AndroidX Navigation Event",
-                            summary = "developer.android.com/jetpack/androidx/releases/navigationevent",
-                            onClick = { onOpenUrl("https://developer.android.com/jetpack/androidx/releases/navigationevent") },
-                        )
-                        ArrowPreference(
-                            title = "AndroidX SplashScreen",
-                            summary = "developer.android.com/jetpack/androidx/releases/core",
-                            onClick = { onOpenUrl("https://developer.android.com/jetpack/androidx/releases/core") },
-                        )
-                        ArrowPreference(
-                            title = "Aurora Store",
-                            summary = stringResource(Res.string.about_aurora_summary),
-                            onClick = { onOpenUrl("https://auroraoss.com") },
-                        )
-                        ArrowPreference(
-                            title = "coil",
-                            summary = "github.com/coil-kt/coil",
-                            onClick = { onOpenUrl("https://github.com/coil-kt/coil") },
-                        )
-                        ArrowPreference(
-                            title = "Compose Media Player",
-                            summary = "github.com/kdroidFilter/ComposeMediaPlayer",
-                            onClick = { onOpenUrl("https://github.com/kdroidFilter/ComposeMediaPlayer") },
-                        )
-                        ArrowPreference(
-                            title = "Compose Multiplatform",
-                            summary = "github.com/JetBrains/compose-multiplatform",
-                            onClick = { onOpenUrl("https://github.com/JetBrains/compose-multiplatform") },
-                        )
-                        ArrowPreference(
-                            title = "HDiffPatch",
-                            summary = "github.com/sisong/HDiffPatch",
-                            onClick = { onOpenUrl("https://github.com/sisong/HDiffPatch") },
-                        )
-                        ArrowPreference(
-                            title = "HiddenApiBypass",
-                            summary = "github.com/LSPosed/AndroidHiddenApiBypass",
-                            onClick = { onOpenUrl("https://github.com/LSPosed/AndroidHiddenApiBypass") },
-                        )
-                        ArrowPreference(
-                            title = "HyperNotification",
-                            summary = "github.com/xzakota/HyperNotification",
-                            onClick = { onOpenUrl("https://github.com/xzakota/HyperNotification") },
-                        )
-                        ArrowPreference(
-                            title = "Koin",
-                            summary = "github.com/InsertKoinIO/koin",
-                            onClick = { onOpenUrl("https://github.com/InsertKoinIO/koin") },
-                        )
-                        ArrowPreference(
-                            title = "kotlinx-datetime",
-                            summary = "github.com/Kotlin/kotlinx-datetime",
-                            onClick = { onOpenUrl("https://github.com/Kotlin/kotlinx-datetime") },
-                        )
-                        ArrowPreference(
-                            title = "kotlinx.collections.immutable",
-                            summary = "github.com/Kotlin/kotlinx.collections.immutable",
-                            onClick = { onOpenUrl("https://github.com/Kotlin/kotlinx.collections.immutable") },
-                        )
-                        ArrowPreference(
-                            title = "kotlinx.coroutines",
-                            summary = "github.com/Kotlin/kotlinx.coroutines",
-                            onClick = { onOpenUrl("https://github.com/Kotlin/kotlinx.coroutines") },
-                        )
-                        ArrowPreference(
-                            title = "kotlinx.serialization",
-                            summary = "github.com/Kotlin/kotlinx.serialization",
-                            onClick = { onOpenUrl("https://github.com/Kotlin/kotlinx.serialization") },
-                        )
-                        ArrowPreference(
-                            title = "ktor",
-                            summary = "github.com/ktorio/ktor",
-                            onClick = { onOpenUrl("https://github.com/ktorio/ktor") },
-                        )
-                        ArrowPreference(
-                            title = "COUI",
-                            summary = "github.com/suqi8/coui",
-                            onClick = { onOpenUrl("https://github.com/suqi8/coui") },
-                        )
-                        ArrowPreference(
-                            title = "Shizuku",
-                            summary = "github.com/RikkaApps/Shizuku",
-                            onClick = { onOpenUrl("https://github.com/RikkaApps/Shizuku") },
-                        )
-                    }
+                }
 
-                    Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.systemBars))
+                item(key = "about") {
+                    Column(
+                        modifier = Modifier
+                            .heightIn(min = with(density) { viewportHeight.toDp() })
+                            .padding(bottom = PageVerticalPadding),
+                    ) {
+                        val cardModifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = PageHorizontalPadding)
+                            .then(
+                                if (backdrop != null) {
+                                    Modifier.textureBlur(
+                                        backdrop = backdrop,
+                                        shape = SquircleShape(CardDefaults.CornerRadius),
+                                        blurRadius = 60f,
+                                        noiseCoefficient = BlurDefaults.NoiseCoefficient,
+                                        colors = BlurColors(blendColors = cardBlendColors),
+                                        enabled = true,
+                                    )
+                                } else Modifier
+                            )
+                        val cardColors = CardDefaults.defaultColors(
+                            color = if (backdrop != null && blurEnabled) Color.Transparent else colorScheme.cardBackground,
+                        )
+                        PreferenceCategory(title = stringResource(Res.string.about_project))
+                        Card(modifier = cardModifier, colors = cardColors) {
+                            CardListGroup {
+                                item(key = "check-updates") {
+                                    ArrowPreference(
+                                        title = stringResource(Res.string.check_for_updates),
+                                        summary = if (isChecking) {
+                                            stringResource(Res.string.checking_for_updates)
+                                        } else {
+                                            stringResource(Res.string.check_for_updates_summary)
+                                        },
+                                        onClick = {
+                                            if (!isChecking) {
+                                                updateViewModel.checkForUpdate(misc.VersionInfo.VERSION_NAME, manual = true)
+                                            }
+                                        },
+                                    )
+                                }
+                                item(key = "github") {
+                                    ArrowPreference(
+                                        title = "GitHub",
+                                        summary = "github.com/HSSkyBoy/AppMarket",
+                                        onClick = { onOpenUrl("https://github.com/HSSkyBoy/AppMarket") },
+                                    )
+                                }
+                            }
+                        }
+                        PreferenceCategory(
+                            title = stringResource(Res.string.about_open_source_licenses),
+                            modifier = Modifier.padding(top = PreferenceCategoryDefaults.TopMarginLarge),
+                        )
+                        Card(modifier = cardModifier, colors = cardColors) {
+                            val auroraSummary = stringResource(Res.string.about_aurora_summary)
+                            val licenses = remember(auroraSummary) {
+                                listOf(
+                                    Triple("AndroidX Activity", "developer.android.com/jetpack/androidx/releases/activity", "https://developer.android.com/jetpack/androidx/releases/activity"),
+                                    Triple("AndroidX Core", "developer.android.com/jetpack/androidx/releases/core", "https://developer.android.com/jetpack/androidx/releases/core"),
+                                    Triple("AndroidX DataStore", "developer.android.com/jetpack/androidx/releases/datastore", "https://developer.android.com/jetpack/androidx/releases/datastore"),
+                                    Triple("AndroidX Lifecycle", "developer.android.com/jetpack/androidx/releases/lifecycle", "https://developer.android.com/jetpack/androidx/releases/lifecycle"),
+                                    Triple("AndroidX Navigation Event", "developer.android.com/jetpack/androidx/releases/navigationevent", "https://developer.android.com/jetpack/androidx/releases/navigationevent"),
+                                    Triple("AndroidX SplashScreen", "developer.android.com/jetpack/androidx/releases/core", "https://developer.android.com/jetpack/androidx/releases/core"),
+                                    Triple("Aurora Store", auroraSummary, "https://auroraoss.com"),
+                                    Triple("coil", "github.com/coil-kt/coil", "https://github.com/coil-kt/coil"),
+                                    Triple("Compose Media Player", "github.com/kdroidFilter/ComposeMediaPlayer", "https://github.com/kdroidFilter/ComposeMediaPlayer"),
+                                    Triple("Compose Multiplatform", "github.com/JetBrains/compose-multiplatform", "https://github.com/JetBrains/compose-multiplatform"),
+                                    Triple("HDiffPatch", "github.com/sisong/HDiffPatch", "https://github.com/sisong/HDiffPatch"),
+                                    Triple("HiddenApiBypass", "github.com/LSPosed/AndroidHiddenApiBypass", "https://github.com/LSPosed/AndroidHiddenApiBypass"),
+                                    Triple("HyperNotification", "github.com/xzakota/HyperNotification", "https://github.com/xzakota/HyperNotification"),
+                                    Triple("Koin", "github.com/InsertKoinIO/koin", "https://github.com/InsertKoinIO/koin"),
+                                    Triple("kotlinx-datetime", "github.com/Kotlin/kotlinx-datetime", "https://github.com/Kotlin/kotlinx-datetime"),
+                                    Triple("kotlinx.collections.immutable", "github.com/Kotlin/kotlinx.collections.immutable", "https://github.com/Kotlin/kotlinx.collections.immutable"),
+                                    Triple("kotlinx.coroutines", "github.com/Kotlin/kotlinx.coroutines", "https://github.com/Kotlin/kotlinx.coroutines"),
+                                    Triple("kotlinx.serialization", "github.com/Kotlin/kotlinx.serialization", "https://github.com/Kotlin/kotlinx.serialization"),
+                                    Triple("ktor", "github.com/ktorio/ktor", "https://github.com/ktorio/ktor"),
+                                    Triple("COUI", "github.com/suqi8/coui", "https://github.com/suqi8/coui"),
+                                    Triple("Shizuku", "github.com/RikkaApps/Shizuku", "https://github.com/RikkaApps/Shizuku"),
+                                )
+                            }
+                            CardListGroup {
+                                licenses.forEach { (title, summary, url) ->
+                                    item(key = title) {
+                                        ArrowPreference(
+                                            title = title,
+                                            summary = summary,
+                                            onClick = { onOpenUrl(url) },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.systemBars))
+                    }
                 }
             }
+            CouiVerticalScrollBar(
+                listState = lazyListState,
+                trackPadding = PaddingValues(top = scrollPadding.calculateTopPadding()),
+            )
         }
     }
 }

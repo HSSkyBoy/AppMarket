@@ -94,22 +94,28 @@ import top.app.market.resources.theme_tab_games_summary
 import top.app.market.resources.theme_tab_apps_summary
 import top.app.market.resources.theme_tab_updates_summary
 import top.app.market.resources.theme_tab_search_summary
-import top.app.market.ui.component.CardSegmentContainer
 import top.app.market.ui.component.ColorPickerDialog
+import top.app.market.ui.component.CouiVerticalScrollBar
 import top.app.market.ui.component.MarketScaffold
+import top.app.market.ui.component.PageHorizontalPadding
 import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.component.ScaleDialog
-import top.app.market.ui.component.SectionTitle
 import top.app.market.viewmodel.ThemeSettingsUiState
 import top.app.market.viewmodel.ThemeSettingsViewModel
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.rememberLazyListState
+import io.github.suqi8.coui.kmp.basic.Card
+import io.github.suqi8.coui.kmp.basic.CardListGroup
 import io.github.suqi8.coui.kmp.basic.Slider
 import io.github.suqi8.coui.kmp.basic.SliderDefaults
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.preference.ArrowPreference
 import io.github.suqi8.coui.kmp.preference.OverlayDropdownPreference
+import io.github.suqi8.coui.kmp.preference.PreferenceCategory
+import io.github.suqi8.coui.kmp.preference.PreferenceCategoryDefaults
 import io.github.suqi8.coui.kmp.preference.SwitchPreference
 import io.github.suqi8.coui.kmp.squircle.squircleBackground
 import io.github.suqi8.coui.kmp.theme.COUITheme
@@ -182,6 +188,7 @@ private fun ThemeSettingsContent(
     var sliderValue by remember(state.pageScale) { mutableFloatStateOf(state.pageScale) }
     var showScaleDialog by rememberSaveable { mutableStateOf(false) }
     var showColorPicker by rememberSaveable { mutableStateOf(false) }
+    val listState = rememberLazyListState()
 
     val tabOptions = remember(appManagementSupported) {
         buildList {
@@ -200,253 +207,232 @@ private fun ThemeSettingsContent(
         onBack = onBack,
         modifier = modifier,
     ) { innerPadding, backdropModifier, scrollBehavior ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(backdropModifier)
-                .scrollEndHaptic()
-                .overScrollVertical()
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
-            flingBehavior = rememberCOUIFlingBehavior(),
-            contentPadding = PaddingValues(
-                start = innerPadding.calculateStartPadding(layoutDirection),
-                end = innerPadding.calculateEndPadding(layoutDirection),
-                top = innerPadding.calculateTopPadding() + PageVerticalPadding,
-                bottom = innerPadding.calculateBottomPadding() + PageVerticalPadding,
-            ),
-        ) {
-            item(key = "section-appearance") {
-                SectionTitle(
-                    text = stringResource(Res.string.theme_section_appearance),
-                    topPadding = 0.dp,
-                )
-            }
-            val monetEnabled = state.colorSource != ThemeColorSource.DEFAULT
-            item(key = "dark-mode") {
-                CardSegmentContainer(isFirst = true, isLast = false) {
-                    OverlayDropdownPreference(
-                        items = listOf(
-                            stringResource(Res.string.theme_dark_mode_system),
-                            stringResource(Res.string.theme_dark_mode_light),
-                            stringResource(Res.string.theme_dark_mode_dark),
-                        ),
-                        selectedIndex = colorModeIndex(state.colorMode),
-                        title = stringResource(Res.string.theme_dark_mode),
-                        onSelectedIndexChange = { index ->
-                            onColorMode(colorModeAt(index))
-                        },
-                    )
+        val contentPadding = PaddingValues(
+            start = innerPadding.calculateStartPadding(layoutDirection) + PageHorizontalPadding,
+            end = innerPadding.calculateEndPadding(layoutDirection) + PageHorizontalPadding,
+            top = innerPadding.calculateTopPadding() + PageVerticalPadding,
+            bottom = innerPadding.calculateBottomPadding() + PageVerticalPadding,
+        )
+        Box(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(backdropModifier)
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+                flingBehavior = rememberCOUIFlingBehavior(),
+                contentPadding = contentPadding,
+            ) {
+                item(key = "section-appearance") {
+                    PreferenceCategory(title = stringResource(Res.string.theme_section_appearance))
                 }
-            }
-            item(key = "amoled") {
-                CardSegmentContainer(isFirst = false, isLast = false) {
-                    SwitchPreference(
-                        title = stringResource(Res.string.theme_amoled),
-                        checked = state.amoledDark,
-                        onCheckedChange = onAmoledDark,
-                    )
-                }
-            }
-            item(key = "use-monet") {
-                CardSegmentContainer(isFirst = false, isLast = false) {
-                    SwitchPreference(
-                        title = stringResource(Res.string.theme_use_monet),
-                        checked = monetEnabled,
-                        onCheckedChange = { on ->
-                            onColorSource(
-                                if (on) {
-                                    if (state.seedColor != null) ThemeColorSource.CUSTOM else ThemeColorSource.MONET
-                                } else {
-                                    ThemeColorSource.DEFAULT
-                                }
-                            )
-                        },
-                    )
-                }
-            }
-            if (monetEnabled) {
-                item(key = "palette-style") {
-                    CardSegmentContainer(isFirst = false, isLast = false) {
-                        OverlayDropdownPreference(
-                            items = ThemePaletteStyle.entries.map { stringResource(paletteStyleRes(it)) },
-                            selectedIndex = ThemePaletteStyle.entries.indexOf(state.paletteStyle),
-                            title = stringResource(Res.string.theme_palette_style),
-                            startAction = { PaletteDots() },
-                            onSelectedIndexChange = { index ->
-                                onPaletteStyle(ThemePaletteStyle.entries[index])
-                            },
-                        )
-                    }
-                }
-                item(key = "color-spec") {
-                    CardSegmentContainer(isFirst = false, isLast = false) {
-                        OverlayDropdownPreference(
-                            items = listOf(
-                                stringResource(Res.string.theme_color_spec_2021),
-                                stringResource(Res.string.theme_color_spec_2025),
-                            ),
-                            selectedIndex = colorSpecIndex(state.colorSpec),
-                            title = stringResource(Res.string.theme_color_spec),
-                            summary = if (state.paletteStyle.supportsSpec2025) null else stringResource(Res.string.theme_color_spec_unsupported),
-                            enabled = state.paletteStyle.supportsSpec2025,
-                            onSelectedIndexChange = { index ->
-                                onColorSpec(colorSpecAt(index))
-                            },
-                        )
-                    }
-                }
-                item(key = "accent-color") {
+                item(key = "appearance-card") {
+                    val monetEnabled = state.colorSource != ThemeColorSource.DEFAULT
                     val seedColor = state.seedColor
-                    CardSegmentContainer(isFirst = false, isLast = false) {
-                        ArrowPreference(
-                            title = stringResource(Res.string.theme_accent_color),
-                            startAction = { PaletteDots() },
-                            endActions = {
-                                Text(
-                                    text = seedColor?.let { "#%06X".format((it and 0xFFFFFF).toInt()) }
-                                        ?: stringResource(Res.string.theme_accent_default),
-                                    color = COUITheme.colorScheme.labelTertiary,
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        CardListGroup {
+                            item(key = "dark-mode") {
+                                OverlayDropdownPreference(
+                                    items = listOf(
+                                        stringResource(Res.string.theme_dark_mode_system),
+                                        stringResource(Res.string.theme_dark_mode_light),
+                                        stringResource(Res.string.theme_dark_mode_dark),
+                                    ),
+                                    selectedIndex = colorModeIndex(state.colorMode),
+                                    title = stringResource(Res.string.theme_dark_mode),
+                                    onSelectedIndexChange = { index ->
+                                        onColorMode(colorModeAt(index))
+                                    },
                                 )
-                            },
-                            onClick = { showColorPicker = true },
-                        )
+                            }
+                            item(key = "amoled") {
+                                SwitchPreference(
+                                    title = stringResource(Res.string.theme_amoled),
+                                    checked = state.amoledDark,
+                                    onCheckedChange = onAmoledDark,
+                                )
+                            }
+                            item(key = "use-monet") {
+                                SwitchPreference(
+                                    title = stringResource(Res.string.theme_use_monet),
+                                    checked = monetEnabled,
+                                    onCheckedChange = { on ->
+                                        onColorSource(
+                                            if (on) {
+                                                if (state.seedColor != null) ThemeColorSource.CUSTOM else ThemeColorSource.MONET
+                                            } else {
+                                                ThemeColorSource.DEFAULT
+                                            }
+                                        )
+                                    },
+                                )
+                            }
+                            if (monetEnabled) {
+                                item(key = "palette-style") {
+                                    OverlayDropdownPreference(
+                                        items = ThemePaletteStyle.entries.map { stringResource(paletteStyleRes(it)) },
+                                        selectedIndex = ThemePaletteStyle.entries.indexOf(state.paletteStyle),
+                                        title = stringResource(Res.string.theme_palette_style),
+                                        startAction = { PaletteDots() },
+                                        onSelectedIndexChange = { index ->
+                                            onPaletteStyle(ThemePaletteStyle.entries[index])
+                                        },
+                                    )
+                                }
+                                item(key = "color-spec") {
+                                    OverlayDropdownPreference(
+                                        items = listOf(
+                                            stringResource(Res.string.theme_color_spec_2021),
+                                            stringResource(Res.string.theme_color_spec_2025),
+                                        ),
+                                        selectedIndex = colorSpecIndex(state.colorSpec),
+                                        title = stringResource(Res.string.theme_color_spec),
+                                        summary = if (state.paletteStyle.supportsSpec2025) null else stringResource(Res.string.theme_color_spec_unsupported),
+                                        enabled = state.paletteStyle.supportsSpec2025,
+                                        onSelectedIndexChange = { index ->
+                                            onColorSpec(colorSpecAt(index))
+                                        },
+                                    )
+                                }
+                                item(key = "accent-color") {
+                                    ArrowPreference(
+                                        title = stringResource(Res.string.theme_accent_color),
+                                        startAction = { PaletteDots() },
+                                        endActions = {
+                                            Text(
+                                                text = seedColor?.let { "#%06X".format((it and 0xFFFFFF).toInt()) }
+                                                    ?: stringResource(Res.string.theme_accent_default),
+                                                color = COUITheme.colorScheme.labelTertiary,
+                                            )
+                                        },
+                                        onClick = { showColorPicker = true },
+                                    )
+                                }
+                            }
+                            if (blurSupported) {
+                                item(key = "blur") {
+                                    SwitchPreference(
+                                        title = stringResource(Res.string.theme_enable_blur),
+                                        summary = stringResource(Res.string.theme_enable_blur_summary),
+                                        checked = state.enableBlur,
+                                        onCheckedChange = onEnableBlur,
+                                    )
+                                }
+                            }
+                            item(key = "floating-bottom-bar") {
+                                SwitchPreference(
+                                    title = stringResource(Res.string.theme_floating_bottom_bar),
+                                    summary = stringResource(Res.string.theme_floating_bottom_bar_summary),
+                                    checked = state.enableFloatingBottomBar,
+                                    onCheckedChange = onEnableFloatingBottomBar,
+                                )
+                            }
+                            if (blurSupported && state.enableFloatingBottomBar) {
+                                item(key = "floating-bottom-bar-glass") {
+                                    SwitchPreference(
+                                        title = stringResource(Res.string.theme_enable_glass),
+                                        summary = stringResource(Res.string.theme_enable_glass_summary),
+                                        checked = state.enableFloatingBottomBarBlur,
+                                        onCheckedChange = onEnableFloatingBottomBarBlur,
+                                    )
+                                }
+                            }
+                            item(key = "navigation-badge") {
+                                SwitchPreference(
+                                    title = stringResource(Res.string.theme_navigation_badge),
+                                    summary = stringResource(Res.string.theme_navigation_badge_summary),
+                                    checked = state.enableNavigationBadge,
+                                    onCheckedChange = onEnableNavigationBadge,
+                                )
+                            }
+                        }
                     }
                 }
-            }
-            if (blurSupported) {
-                item(key = "blur") {
-                    CardSegmentContainer(
-                        isFirst = false,
-                        isLast = false,
-                    ) {
-                        SwitchPreference(
-                            title = stringResource(Res.string.theme_enable_blur),
-                            summary = stringResource(Res.string.theme_enable_blur_summary),
-                            checked = state.enableBlur,
-                            onCheckedChange = onEnableBlur,
-                        )
-                    }
-                }
-            }
-            item(key = "floating-bottom-bar") {
-                CardSegmentContainer(
-                    isFirst = false,
-                    isLast = false,
-                ) {
-                    SwitchPreference(
-                        title = stringResource(Res.string.theme_floating_bottom_bar),
-                        summary = stringResource(Res.string.theme_floating_bottom_bar_summary),
-                        checked = state.enableFloatingBottomBar,
-                        onCheckedChange = onEnableFloatingBottomBar,
+
+                item(key = "section-navigation") {
+                    PreferenceCategory(
+                        title = stringResource(Res.string.theme_section_navigation),
+                        modifier = Modifier.padding(top = PreferenceCategoryDefaults.TopMarginLarge),
                     )
                 }
-            }
-            if (blurSupported) {
-                item(key = "floating-bottom-bar-glass") {
-                    AnimatedVisibility(
-                        visible = state.enableFloatingBottomBar,
-                        enter = expandVertically(),
-                        exit = shrinkVertically(),
-                    ) {
-                        CardSegmentContainer(
-                            isFirst = false,
-                            isLast = false,
-                        ) {
-                            SwitchPreference(
-                                title = stringResource(Res.string.theme_enable_glass),
-                                summary = stringResource(Res.string.theme_enable_glass_summary),
-                                checked = state.enableFloatingBottomBarBlur,
-                                onCheckedChange = onEnableFloatingBottomBarBlur,
-                            )
+                item(key = "navigation-card") {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        CardListGroup {
+                            tabOptions.forEach { option ->
+                                val isChecked = option.key in state.enabledTabs
+                                val canToggleOff = state.enabledTabs.size > 1 || !isChecked
+                                item(key = option.key) {
+                                    SwitchPreference(
+                                        title = stringResource(option.titleRes),
+                                        summary = stringResource(option.summaryRes),
+                                        checked = isChecked,
+                                        enabled = canToggleOff,
+                                        onCheckedChange = { onTabEnabled(option.key, it) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item(key = "section-interaction") {
+                    PreferenceCategory(
+                        title = stringResource(Res.string.theme_section_interaction),
+                        modifier = Modifier.padding(top = PreferenceCategoryDefaults.TopMarginLarge),
+                    )
+                }
+                item(key = "interaction-card") {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        CardListGroup {
+                            if (predictiveBackSupported) {
+                                item(key = "predictive-back") {
+                                    SwitchPreference(
+                                        title = stringResource(Res.string.theme_predictive_back),
+                                        summary = stringResource(Res.string.theme_predictive_back_summary),
+                                        checked = state.enablePredictiveBack,
+                                        onCheckedChange = onEnablePredictiveBack,
+                                    )
+                                }
+                            }
+                            item(key = "page-scale") {
+                                ArrowPreference(
+                                    title = stringResource(Res.string.theme_page_scale),
+                                    summary = stringResource(Res.string.theme_page_scale_summary),
+                                    endActions = {
+                                        Text(
+                                            text = "${(sliderValue * 100).toInt()}%",
+                                            color = COUITheme.colorScheme.labelTertiary,
+                                        )
+                                    },
+                                    onClick = { showScaleDialog = !showScaleDialog },
+                                    holdDownState = showScaleDialog,
+                                    bottomAction = {
+                                        Slider(
+                                            value = sliderValue,
+                                            onValueChange = { sliderValue = it },
+                                            onValueChangeFinished = { onPageScale(sliderValue) },
+                                            valueRange = 0.8f..1.1f,
+                                            showKeyPoints = true,
+                                            keyPoints = listOf(0.8f, 0.9f, 1f, 1.1f),
+                                            magnetThreshold = 0.01f,
+                                            hapticEffect = SliderDefaults.SliderHapticEffect.Step,
+                                        )
+                                    },
+                                )
+                            }
                         }
                     }
                 }
             }
-            item(key = "navigation-badge") {
-                CardSegmentContainer(
-                    isFirst = false,
-                    isLast = true,
-                ) {
-                    SwitchPreference(
-                        title = stringResource(Res.string.theme_navigation_badge),
-                        summary = stringResource(Res.string.theme_navigation_badge_summary),
-                        checked = state.enableNavigationBadge,
-                        onCheckedChange = onEnableNavigationBadge,
-                    )
-                }
-            }
-            item(key = "section-navigation") {
-                SectionTitle(
-                    text = stringResource(Res.string.theme_section_navigation),
-                )
-            }
-            items(
-                count = tabOptions.size,
-                key = { tabOptions[it].key },
-            ) { index ->
-                val option = tabOptions[index]
-                val isChecked = option.key in state.enabledTabs
-                val canToggleOff = state.enabledTabs.size > 1 || !isChecked
-                CardSegmentContainer(
-                    isFirst = index == 0,
-                    isLast = index == tabOptions.lastIndex,
-                ) {
-                    SwitchPreference(
-                        title = stringResource(option.titleRes),
-                        summary = stringResource(option.summaryRes),
-                        checked = isChecked,
-                        enabled = canToggleOff,
-                        onCheckedChange = { onTabEnabled(option.key, it) },
-                    )
-                }
-            }
-
-            item(key = "section-interaction") {
-                SectionTitle(
-                    text = stringResource(Res.string.theme_section_interaction),
-                )
-            }
-            if (predictiveBackSupported) {
-                item(key = "predictive-back") {
-                    CardSegmentContainer(
-                        isFirst = true,
-                        isLast = false,
-                    ) {
-                        SwitchPreference(
-                            title = stringResource(Res.string.theme_predictive_back),
-                            summary = stringResource(Res.string.theme_predictive_back_summary),
-                            checked = state.enablePredictiveBack,
-                            onCheckedChange = onEnablePredictiveBack,
-                        )
-                    }
-                }
-            }
-            item(key = "page-scale") {
-                CardSegmentContainer(
-                    isFirst = !predictiveBackSupported,
-                    isLast = true,
-                ) {
-                    ArrowPreference(
-                        title = stringResource(Res.string.theme_page_scale),
-                        summary = stringResource(Res.string.theme_page_scale_summary),
-                        endActions = { Text("${(sliderValue * 100).toInt()}%", color = COUITheme.colorScheme.labelTertiary) },
-                        onClick = { showScaleDialog = !showScaleDialog },
-                        holdDownState = showScaleDialog,
-                        bottomAction = {
-                            Slider(
-                                value = sliderValue,
-                                onValueChange = { sliderValue = it },
-                                onValueChangeFinished = { onPageScale(sliderValue) },
-                                valueRange = 0.8f..1.1f,
-                                showKeyPoints = true,
-                                keyPoints = listOf(0.8f, 0.9f, 1f, 1.1f),
-                                magnetThreshold = 0.01f,
-                                hapticEffect = SliderDefaults.SliderHapticEffect.Step,
-                            )
-                        },
-                    )
-                }
-            }
+            CouiVerticalScrollBar(
+                listState = listState,
+                trackPadding = PaddingValues(
+                    top = innerPadding.calculateTopPadding(),
+                    bottom = innerPadding.calculateBottomPadding(),
+                ),
+            )
         }
         ScaleDialog(
             show = showScaleDialog,

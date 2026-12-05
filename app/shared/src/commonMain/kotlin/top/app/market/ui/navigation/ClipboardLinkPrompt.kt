@@ -1,13 +1,8 @@
 package top.app.market.ui.navigation
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -34,16 +29,16 @@ import top.app.market.resources.clipboard_link_generic_source
 import top.app.market.resources.clipboard_link_message
 import top.app.market.resources.clipboard_link_title
 import top.app.market.resources.open
-import top.app.market.ui.component.AppTextButton
 import top.app.market.ui.util.appSourceLabel
-import io.github.suqi8.coui.kmp.basic.ButtonDefaults
 import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.layout.DialogButtonBar
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.window.WindowDialog
 
 /**
- * 窗口获得焦点时读取剪贴板（Android 10 起只有获得焦点的窗口才能读），
- * 识别到商店链接且之前没问过就弹窗询问是否打开。
+ * 窗口獲得焦點時讀取剪貼板（Android 10 起只有獲得焦點的視窗才能讀），
+ * 識別到商店連結且之前沒問過就彈窗詢問是否打開。
  */
 @Composable
 internal fun ClipboardLinkPrompt(onOpen: (MarketLink) -> Unit) {
@@ -75,35 +70,29 @@ internal fun ClipboardLinkPrompt(onOpen: (MarketLink) -> Unit) {
         val sourceName = link.source?.let { appSourceLabel(it) }
             ?: stringResource(Res.string.clipboard_link_generic_source)
         val target = link.packageName.ifBlank { "#${link.storeAppId}" }
-        Column(
-            modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 320.dp)
-                    .verticalScroll(rememberScrollState()),
-                text = stringResource(Res.string.clipboard_link_message, sourceName, target),
-                color = COUITheme.colorScheme.labelPrimary,
-            )
-            Row(modifier = Modifier.fillMaxWidth()) {
-                AppTextButton(
-                    modifier = Modifier.weight(1f),
-                    text = stringResource(Res.string.cancel),
-                    onClick = { pending = null },
-                )
-                Spacer(Modifier.width(16.dp))
-                AppTextButton(
-                    modifier = Modifier.weight(1f),
-                    text = stringResource(Res.string.open),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                    onClick = {
-                        pending = null
-                        onOpen(link)
-                    },
-                )
-            }
-        }
+        Text(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 320.dp)
+                .padding(horizontal = 24.dp)
+                .verticalScroll(rememberScrollState()),
+            text = stringResource(Res.string.clipboard_link_message, sourceName, target),
+            color = COUITheme.colorScheme.labelPrimary,
+            style = COUITheme.textStyles.bodyM,
+        )
+        DialogButtonBar(
+            negative = DialogButtonBarAction(
+                text = stringResource(Res.string.cancel),
+                onClick = { pending = null },
+            ),
+            positive = DialogButtonBarAction(
+                text = stringResource(Res.string.open),
+                recommended = true,
+                onClick = {
+                    pending = null
+                    onOpen(link)
+                },
+            ),
+        )
     }
 }

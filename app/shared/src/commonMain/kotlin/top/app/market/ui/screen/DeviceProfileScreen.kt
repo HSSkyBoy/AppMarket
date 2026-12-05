@@ -1,19 +1,17 @@
 package top.app.market.ui.screen
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
@@ -53,9 +51,12 @@ import top.app.market.resources.save
 import top.app.market.resources.saved
 import top.app.market.ui.component.AppButton
 import top.app.market.ui.component.AppTextButton
+import top.app.market.ui.component.CouiVerticalScrollBar
 import top.app.market.ui.component.LoadingBox
 import top.app.market.ui.component.MarketScaffold
+import top.app.market.ui.component.PageHorizontalPadding
 import top.app.market.ui.component.PageVerticalPadding
+import top.app.market.ui.component.blur.panelBlur
 import top.app.market.ui.component.deferredTopPadding
 import top.app.market.ui.util.appSourceLabel
 import top.app.market.viewmodel.DeviceProfileViewModel
@@ -64,17 +65,23 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import io.github.suqi8.coui.kmp.basic.ButtonDefaults
 import io.github.suqi8.coui.kmp.basic.Card
+import io.github.suqi8.coui.kmp.basic.CardListGroup
 import io.github.suqi8.coui.kmp.basic.ScrollBehavior
 import io.github.suqi8.coui.kmp.basic.TabRow
 import io.github.suqi8.coui.kmp.basic.TabRowDefaults
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.TextField
-import io.github.suqi8.coui.kmp.preference.WindowDropdownPreference
+import io.github.suqi8.coui.kmp.blur.MaterialBlurDefaults
+import io.github.suqi8.coui.kmp.layout.DialogButtonBar
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import io.github.suqi8.coui.kmp.layout.DialogDefaults
+import io.github.suqi8.coui.kmp.overlay.OverlayDialog
+import io.github.suqi8.coui.kmp.overlay.OverlayInputDialog
+import io.github.suqi8.coui.kmp.preference.OverlayDropdownPreference
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.utils.overScrollVertical
 import io.github.suqi8.coui.kmp.utils.rememberCOUIFlingBehavior
 import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
-import io.github.suqi8.coui.kmp.window.WindowDialog
 
 private val TabRowBottomPadding = 6.dp
 
@@ -138,7 +145,7 @@ fun DeviceProfileScreen(
             }
             Column(
                 modifier = Modifier
-                    .padding(horizontal = 12.dp)
+                    .padding(horizontal = PageHorizontalPadding)
                     .padding(bottom = TabRowBottomPadding)
                     .deferredTopPadding(dynamicTopPadding),
             ) {
@@ -161,63 +168,69 @@ fun DeviceProfileScreen(
             }
         },
     ) { innerPadding, backdropModifier, scrollBehavior ->
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxSize().then(backdropModifier),
-            overscrollEffect = null,
-            userScrollEnabled = false,
-        ) { page ->
-            val appSource = editableSources[page]
-            DeviceProfileSourcePage(
-                viewModel = viewModel,
-                appSource = appSource,
-                profile = profiles[appSource] ?: return@HorizontalPager,
-                source = sources[appSource] ?: ProfileSource.PRESET,
-                overridden = overriddenFields[appSource].orEmpty(),
-                selectedTemplate = templateNames[appSource],
-                templates = templates,
-                canUseDevice = canUseDevice[appSource] == true,
-                customLabel = customLabel,
-                presetLabel = presetLabel,
-                deviceLabel = deviceLabel(appSource),
-                oppoRequestValues = oppoRequestValues,
-                samsungRequestValues = samsungRequestValues,
-                hasCustomRequestContext = appSource == SAMSUNG &&
-                        DeviceProfileViewModel.hasCustomSamsungRequestContext(
-                            samsungRequestContext,
-                        ),
-                modifier = backdropModifier,
-                innerPadding = innerPadding,
-                scrollBehavior = scrollBehavior,
-                onSave = {
-                    viewModel.save(appSource)
+        Box(modifier = Modifier.fillMaxSize()) {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+                overscrollEffect = null,
+                userScrollEnabled = false,
+            ) { page ->
+                val appSource = editableSources[page]
+                DeviceProfileSourcePage(
+                    viewModel = viewModel,
+                    appSource = appSource,
+                    profile = profiles[appSource] ?: return@HorizontalPager,
+                    source = sources[appSource] ?: ProfileSource.PRESET,
+                    overridden = overriddenFields[appSource].orEmpty(),
+                    selectedTemplate = templateNames[appSource],
+                    templates = templates,
+                    canUseDevice = canUseDevice[appSource] == true,
+                    customLabel = customLabel,
+                    presetLabel = presetLabel,
+                    deviceLabel = deviceLabel(appSource),
+                    oppoRequestValues = oppoRequestValues,
+                    samsungRequestValues = samsungRequestValues,
+                    hasCustomRequestContext = appSource == SAMSUNG &&
+                            DeviceProfileViewModel.hasCustomSamsungRequestContext(
+                                samsungRequestContext,
+                            ),
+                    modifier = backdropModifier,
+                    innerPadding = innerPadding,
+                    scrollBehavior = scrollBehavior,
+                    onSave = {
+                        viewModel.save(appSource)
+                        uiPlatform.showToast(savedMsg)
+                    },
+                    onSaveTemplate = { viewModel.setShowSaveTemplateDialog(appSource) },
+                    onRequestDeleteTemplate = { deleteTemplateSource = appSource },
+                )
+            }
+
+            SaveTemplateDialog(
+                show = showSaveTemplateDialog != null,
+                defaultName = viewModel.defaultTemplateName(),
+                onDismiss = { viewModel.setShowSaveTemplateDialog(null) },
+                onSave = { name ->
+                    showSaveTemplateDialog?.let { viewModel.saveTemplate(name, it) }
                     uiPlatform.showToast(savedMsg)
                 },
-                onSaveTemplate = { viewModel.setShowSaveTemplateDialog(appSource) },
-                onRequestDeleteTemplate = { deleteTemplateSource = appSource },
+            )
+            val currentDeleteName = deleteTemplateSource?.let { templateNames[it] }
+            var displayDeleteName by remember { mutableStateOf("") }
+            LaunchedEffect(currentDeleteName) {
+                if (currentDeleteName != null) displayDeleteName = currentDeleteName
+            }
+            DeleteTemplateDialog(
+                show = deleteTemplateSource != null && currentDeleteName != null,
+                templateName = displayDeleteName,
+                onDismiss = { deleteTemplateSource = null },
+                onDelete = { name ->
+                    viewModel.deleteTemplate(name)
+                    deleteTemplateSource = null
+                },
             )
         }
     }
-
-    SaveTemplateDialog(
-        show = showSaveTemplateDialog != null,
-        defaultName = viewModel.defaultTemplateName(),
-        onDismiss = { viewModel.setShowSaveTemplateDialog(null) },
-        onSave = { name ->
-            showSaveTemplateDialog?.let { viewModel.saveTemplate(name, it) }
-            uiPlatform.showToast(savedMsg)
-        },
-    )
-    val deleteTemplateName = deleteTemplateSource?.let { templateNames[it] }
-    DeleteTemplateDialog(
-        show = deleteTemplateSource != null && deleteTemplateName != null,
-        templateName = deleteTemplateName.orEmpty(),
-        onDismiss = { deleteTemplateSource = null },
-        onDelete = { name ->
-            viewModel.deleteTemplate(name)
-            deleteTemplateSource = null
-        },
-    )
 }
 
 @Composable
@@ -244,24 +257,27 @@ private fun DeviceProfileSourcePage(
     onRequestDeleteTemplate: () -> Unit,
 ) {
     val layoutDirection = LocalLayoutDirection.current
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .then(modifier)
-            .scrollEndHaptic()
-            .overScrollVertical()
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
-        flingBehavior = rememberCOUIFlingBehavior(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(
-            start = innerPadding.calculateStartPadding(layoutDirection) + 12.dp,
-            end = innerPadding.calculateEndPadding(layoutDirection) + 12.dp,
-            top = innerPadding.calculateTopPadding() + PageVerticalPadding - TabRowBottomPadding,
-            bottom = innerPadding.calculateBottomPadding() + PageVerticalPadding,
-        ),
-    ) {
-        item(key = "source") {
-            Card(modifier = Modifier.fillMaxWidth()) {
+    val listState = rememberLazyListState()
+    val contentPadding = PaddingValues(
+        start = innerPadding.calculateStartPadding(layoutDirection) + PageHorizontalPadding,
+        end = innerPadding.calculateEndPadding(layoutDirection) + PageHorizontalPadding,
+        top = innerPadding.calculateTopPadding() + PageVerticalPadding - TabRowBottomPadding,
+        bottom = innerPadding.calculateBottomPadding() + PageVerticalPadding,
+    )
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .then(modifier)
+                .scrollEndHaptic()
+                .overScrollVertical()
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
+            flingBehavior = rememberCOUIFlingBehavior(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = contentPadding,
+        ) {
+            item(key = "source") {
                 val templateNamesForSource = templates.map { it.name }
                 val sourceItems = buildList {
                     add(customLabel)
@@ -278,80 +294,93 @@ private fun DeviceProfileSourcePage(
                     source == ProfileSource.DEVICE && canUseDevice -> sourceItems.lastIndex
                     else -> 1
                 }
-                WindowDropdownPreference(
-                    title = stringResource(Res.string.profile_source),
-                    items = sourceItems,
-                    selectedIndex = selectedIndex,
-                    onSelectedIndexChange = { itemIndex ->
-                        when {
-                            itemIndex == 0 -> viewModel.useCustom(appSource)
-                            itemIndex == 1 -> viewModel.setSource(ProfileSource.PRESET, appSource)
-                            itemIndex in 2 until 2 + templateNamesForSource.size ->
-                                viewModel.applyTemplate(templateNamesForSource[itemIndex - 2], appSource)
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    CardListGroup {
+                        item(key = "profile-source") {
+                            OverlayDropdownPreference(
+                                title = stringResource(Res.string.profile_source),
+                                items = sourceItems,
+                                selectedIndex = selectedIndex,
+                                onSelectedIndexChange = { itemIndex ->
+                                    when {
+                                        itemIndex == 0 -> viewModel.useCustom(appSource)
+                                        itemIndex == 1 -> viewModel.setSource(ProfileSource.PRESET, appSource)
+                                        itemIndex in 2 until 2 + templateNamesForSource.size ->
+                                            viewModel.applyTemplate(templateNamesForSource[itemIndex - 2], appSource)
 
-                            canUseDevice && itemIndex == sourceItems.lastIndex ->
-                                viewModel.setSource(ProfileSource.DEVICE, appSource)
+                                        canUseDevice && itemIndex == sourceItems.lastIndex ->
+                                            viewModel.setSource(ProfileSource.DEVICE, appSource)
+                                    }
+                                },
+                            )
                         }
-                    },
-                )
+                    }
+                }
             }
-        }
-        if (appSource == OPPO) {
-            items(oppoRequestValues, key = { "oppo-header-${it.first}" }) { (name, value) ->
-                TextField(
-                    value = value,
-                    onValueChange = { viewModel.updateOppoRequestContext(name, it) },
-                    label = name,
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-        if (appSource == SAMSUNG) {
-            items(samsungRequestValues, key = { "samsung-header-${it.first}" }) { (name, value) ->
-                TextField(
-                    value = value,
-                    onValueChange = { viewModel.updateSamsungRequestContext(name, it) },
-                    label = name,
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-        items(DeviceProfileViewModel.fieldsFor(appSource), key = { it }) { name ->
-            TextField(
-                value = DeviceProfileViewModel.valueOf(profile, name),
-                onValueChange = { viewModel.update(appSource, name, it) },
-                label = name,
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        item(key = "save") {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                AppButton(
-                    text = stringResource(Res.string.save),
-                    onClick = onSave,
-                    colors = ButtonDefaults.buttonColorsPrimary(),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                AppTextButton(
-                    text = stringResource(Res.string.profile_save_template),
-                    onClick = onSaveTemplate,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (selectedTemplate != null) {
-                    AppTextButton(
-                        text = stringResource(Res.string.delete),
-                        colors = ButtonDefaults.textButtonColors(
-                            textColor = COUITheme.colorScheme.error,
-                        ),
-                        onClick = onRequestDeleteTemplate,
+            if (appSource == OPPO) {
+                items(oppoRequestValues, key = { "oppo-header-${it.first}" }) { (name, value) ->
+                    TextField(
+                        value = value,
+                        onValueChange = { viewModel.updateOppoRequestContext(name, it) },
+                        label = name,
+                        singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
+            if (appSource == SAMSUNG) {
+                items(samsungRequestValues, key = { "samsung-header-${it.first}" }) { (name, value) ->
+                    TextField(
+                        value = value,
+                        onValueChange = { viewModel.updateSamsungRequestContext(name, it) },
+                        label = name,
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+            items(DeviceProfileViewModel.fieldsFor(appSource), key = { it }) { name ->
+                TextField(
+                    value = DeviceProfileViewModel.valueOf(profile, name),
+                    onValueChange = { viewModel.update(appSource, name, it) },
+                    label = name,
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            item(key = "save") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppButton(
+                        text = stringResource(Res.string.save),
+                        onClick = onSave,
+                        colors = ButtonDefaults.buttonColorsPrimary(),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    AppTextButton(
+                        text = stringResource(Res.string.profile_save_template),
+                        onClick = onSaveTemplate,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (selectedTemplate != null) {
+                        AppTextButton(
+                            text = stringResource(Res.string.delete),
+                            colors = ButtonDefaults.textButtonColors(
+                                textColor = COUITheme.colorScheme.error,
+                            ),
+                            onClick = onRequestDeleteTemplate,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
         }
+        CouiVerticalScrollBar(
+            listState = listState,
+            trackPadding = PaddingValues(
+                top = (innerPadding.calculateTopPadding() - TabRowBottomPadding).coerceAtLeast(0.dp),
+                bottom = innerPadding.calculateBottomPadding(),
+            ),
+        )
     }
 }
 
@@ -361,7 +390,7 @@ private fun deviceLabel(appSource: AppSource): String = stringResource(
         Res.string.profile_source_current_device
     } else {
         Res.string.profile_source_device
-    }
+    },
 )
 
 @Composable
@@ -371,40 +400,29 @@ private fun SaveTemplateDialog(
     onDismiss: () -> Unit,
     onSave: (String) -> Unit,
 ) {
+    val blur = panelBlur(MaterialBlurDefaults::dialog)
     var name by remember(show, defaultName) { mutableStateOf(defaultName) }
-    WindowDialog(
+    OverlayInputDialog(
         show = show,
+        value = name,
+        onValueChange = { name = it },
+        backgroundModifier = blur?.backgroundModifier ?: Modifier,
+        backgroundColor = blur?.backgroundColor ?: DialogDefaults.backgroundColor(),
+        materialStroke = blur != null,
         title = stringResource(Res.string.profile_save_template),
+        label = stringResource(Res.string.profile_template_name),
+        negative = DialogButtonBarAction(
+            text = stringResource(Res.string.cancel),
+            onClick = onDismiss,
+        ),
+        positive = DialogButtonBarAction(
+            text = stringResource(Res.string.save),
+            enabled = name.isNotBlank(),
+            recommended = true,
+            onClick = { onSave(name) },
+        ),
         onDismissRequest = onDismiss,
-    ) {
-        Column(
-            modifier = Modifier.heightIn(max = 260.dp).padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            TextField(
-                value = name,
-                onValueChange = { name = it },
-                label = stringResource(Res.string.profile_template_name),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Row(modifier = Modifier.fillMaxWidth()) {
-                AppTextButton(
-                    text = stringResource(Res.string.cancel),
-                    onClick = onDismiss,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.width(12.dp))
-                AppTextButton(
-                    text = stringResource(Res.string.save),
-                    enabled = name.isNotBlank(),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                    onClick = { onSave(name) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-    }
+    )
 }
 
 @Composable
@@ -414,33 +432,31 @@ private fun DeleteTemplateDialog(
     onDismiss: () -> Unit,
     onDelete: (String) -> Unit,
 ) {
-    WindowDialog(
+    val blur = panelBlur(MaterialBlurDefaults::dialog)
+    OverlayDialog(
         show = show,
         title = stringResource(Res.string.delete),
+        backgroundModifier = blur?.backgroundModifier ?: Modifier,
+        backgroundColor = blur?.backgroundColor ?: DialogDefaults.backgroundColor(),
+        materialStroke = blur != null,
         onDismissRequest = onDismiss,
     ) {
-        Column(
-            modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = stringResource(Res.string.profile_delete_template_confirm, templateName),
-                color = COUITheme.colorScheme.labelPrimary,
-            )
-            Row(modifier = Modifier.fillMaxWidth()) {
-                AppTextButton(
-                    text = stringResource(Res.string.cancel),
-                    onClick = onDismiss,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.width(12.dp))
-                AppTextButton(
-                    text = stringResource(Res.string.delete),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                    onClick = { onDelete(templateName) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
+        Text(
+            text = stringResource(Res.string.profile_delete_template_confirm, templateName),
+            style = COUITheme.textStyles.bodyM,
+            color = COUITheme.colorScheme.labelPrimary,
+            modifier = Modifier.padding(horizontal = 24.dp),
+        )
+        DialogButtonBar(
+            negative = DialogButtonBarAction(
+                text = stringResource(Res.string.cancel),
+                onClick = onDismiss,
+            ),
+            positive = null,
+            neutral = DialogButtonBarAction(
+                text = stringResource(Res.string.delete),
+                onClick = { onDelete(templateName) },
+            ),
+        )
     }
 }

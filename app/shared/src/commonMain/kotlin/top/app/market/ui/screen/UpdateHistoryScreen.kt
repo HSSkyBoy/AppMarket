@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
@@ -50,11 +52,13 @@ import top.app.market.resources.update_history_clear
 import top.app.market.resources.update_history_clear_confirm
 import top.app.market.resources.update_history_first_install
 import top.app.market.ui.component.AppIcon
-import top.app.market.ui.component.AppTextButton
 import top.app.market.ui.component.CardSegmentContainer
+import top.app.market.ui.component.CouiVerticalScrollBar
+import top.app.market.ui.component.MarketEmptyState
 import top.app.market.ui.component.MarketScaffold
 import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.component.SectionTitle
+import top.app.market.ui.component.blur.panelBlur
 import top.app.market.ui.util.appDisplayName
 import top.app.market.ui.util.currentLocalDate
 import top.app.market.ui.util.formatTimeHm
@@ -65,17 +69,20 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 import kotlinx.datetime.number
 import org.jetbrains.compose.resources.stringResource
-import io.github.suqi8.coui.kmp.basic.ButtonDefaults
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.IconButton
 import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.blur.MaterialBlurDefaults
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Delete
+import io.github.suqi8.coui.kmp.layout.DialogButtonBar
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import io.github.suqi8.coui.kmp.layout.DialogDefaults
+import io.github.suqi8.coui.kmp.overlay.OverlayDialog
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.utils.overScrollVertical
 import io.github.suqi8.coui.kmp.utils.rememberCOUIFlingBehavior
 import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
-import io.github.suqi8.coui.kmp.window.WindowDialog
 
 /** 同一天的历史记录分组（[entries] 保持新→旧）。 */
 private data class HistoryDayGroup(val date: LocalDate, val entries: List<UpdateHistoryEntry>)
@@ -112,79 +119,86 @@ fun UpdateHistoryScreen(
                 .map { (date, items) -> HistoryDayGroup(date, items) }
         }
         val layoutDirection = LocalLayoutDirection.current
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(backdropModifier)
-                .scrollEndHaptic()
-                .overScrollVertical()
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
-            flingBehavior = rememberCOUIFlingBehavior(),
-            contentPadding = PaddingValues(
-                start = innerPadding.calculateStartPadding(layoutDirection),
-                end = innerPadding.calculateEndPadding(layoutDirection),
-                top = innerPadding.calculateTopPadding() + PageVerticalPadding,
-                bottom = innerPadding.calculateBottomPadding() + PageVerticalPadding,
-            ),
-        ) {
-            if (entries.isEmpty()) {
-                item(key = "empty") {
-                    Box(
-                        modifier = Modifier.fillParentMaxSize(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            stringResource(Res.string.no_update_history),
-                            color = COUITheme.colorScheme.labelSecondaryVariant,
-                            style = COUITheme.textStyles.bodyXL,
+        val listState = rememberLazyListState()
+        Box(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(backdropModifier)
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+                flingBehavior = rememberCOUIFlingBehavior(),
+                contentPadding = PaddingValues(
+                    start = innerPadding.calculateStartPadding(layoutDirection),
+                    end = innerPadding.calculateEndPadding(layoutDirection),
+                    top = innerPadding.calculateTopPadding() + PageVerticalPadding,
+                    bottom = innerPadding.calculateBottomPadding() + PageVerticalPadding,
+                ),
+            ) {
+                if (entries.isEmpty()) {
+                    item(key = "empty") {
+                        MarketEmptyState(
+                            title = stringResource(Res.string.no_update_history),
+                            modifier = Modifier.fillParentMaxSize(),
                         )
                     }
                 }
-            }
-            groups.forEachIndexed { groupIndex, group ->
-                item(key = "day-${group.date}") {
-                    SectionTitle(
-                        text = dayLabel(group.date),
-                        topPadding = if (groupIndex == 0) 0.dp else 20.dp,
-                    )
-                }
-                itemsIndexed(
-                    group.entries,
-                    key = { _, e -> "${e.packageName}:${e.installedAt}" },
-                ) { index, entry ->
-                    CardSegmentContainer(
-                        isFirst = index == 0,
-                        isLast = index == group.entries.lastIndex,
-                        modifier = Modifier.animateItem(placementSpec = null),
-                    ) {
-                        HistoryRow(entry = entry, onOpenDetail = onOpenDetail)
+                groups.forEachIndexed { groupIndex, group ->
+                    item(key = "day-${group.date}") {
+                        SectionTitle(
+                            text = dayLabel(group.date),
+                            topPadding = if (groupIndex == 0) 0.dp else 20.dp,
+                        )
+                    }
+                    itemsIndexed(
+                        group.entries,
+                        key = { _, e -> "${e.packageName}:${e.installedAt}" },
+                    ) { index, entry ->
+                        CardSegmentContainer(
+                            isFirst = index == 0,
+                            isLast = index == group.entries.lastIndex,
+                            dividerStartPadding = 80.dp,
+                            modifier = Modifier.animateItem(placementSpec = null),
+                        ) {
+                            HistoryRow(entry = entry, onOpenDetail = onOpenDetail)
+                        }
                     }
                 }
             }
-        }
-    }
-
-    WindowDialog(
-        show = showClearDialog,
-        title = stringResource(Res.string.update_history_clear),
-        summary = stringResource(Res.string.update_history_clear_confirm),
-        onDismissRequest = { showClearDialog = false },
-    ) {
-        Row(modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
-            AppTextButton(
-                modifier = Modifier.weight(1f),
-                text = stringResource(Res.string.cancel),
-                onClick = { showClearDialog = false },
+            CouiVerticalScrollBar(
+                listState = listState,
+                trackPadding = PaddingValues(
+                    top = innerPadding.calculateTopPadding(),
+                    bottom = innerPadding.calculateBottomPadding(),
+                ),
             )
-            Spacer(Modifier.width(16.dp))
-            AppTextButton(
-                modifier = Modifier.weight(1f),
-                text = stringResource(Res.string.confirm),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-                onClick = {
-                    viewModel.clear()
-                    showClearDialog = false
-                },
+        }
+
+        val blur = panelBlur(MaterialBlurDefaults::dialog)
+        OverlayDialog(
+            show = showClearDialog,
+            title = stringResource(Res.string.update_history_clear),
+            summary = stringResource(Res.string.update_history_clear_confirm),
+            backgroundModifier = blur?.backgroundModifier ?: Modifier,
+            backgroundColor = blur?.backgroundColor ?: DialogDefaults.backgroundColor(),
+            materialStroke = blur != null,
+            onDismissRequest = { showClearDialog = false },
+        ) {
+            DialogButtonBar(
+                negative = DialogButtonBarAction(
+                    text = stringResource(Res.string.cancel),
+                    onClick = { showClearDialog = false },
+                ),
+                positive = null,
+                neutral = DialogButtonBarAction(
+                    text = stringResource(Res.string.confirm),
+                    onClick = {
+                        viewModel.clear()
+                        showClearDialog = false
+                    },
+                ),
             )
         }
     }
@@ -270,6 +284,9 @@ private fun HistoryRow(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (!expanded && hasVisualOverflow == true) {
+                    val cardSurfaceColor = COUITheme.colorScheme.cardBackground.compositeOver(
+                        COUITheme.colorScheme.backgroundWithCard,
+                    )
                     Row(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
@@ -283,13 +300,13 @@ private fun HistoryRow(
                             Modifier.width(58.dp).fillMaxHeight().background(
                                 Brush.horizontalGradient(
                                     0f to Color.Transparent,
-                                    1f to COUITheme.colorScheme.cardBackground,
+                                    1f to cardSurfaceColor,
                                 ),
                             ),
                         )
                         Text(
                             text = stringResource(Res.string.expand_change_log),
-                            modifier = Modifier.background(COUITheme.colorScheme.cardBackground),
+                            modifier = Modifier.background(cardSurfaceColor),
                             color = COUITheme.colorScheme.primary,
                             style = changeLogStyle,
                         )

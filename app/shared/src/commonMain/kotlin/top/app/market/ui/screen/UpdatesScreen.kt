@@ -33,13 +33,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -73,8 +73,11 @@ import top.app.market.ui.component.AppActionButton
 import top.app.market.ui.component.AppButton
 import top.app.market.ui.component.AppIcon
 import top.app.market.ui.component.CardSegmentContainer
+import top.app.market.ui.component.CouiVerticalScrollBar
 import top.app.market.ui.component.LoadingBox
 import top.app.market.ui.component.MainTabScaffold
+import top.app.market.ui.component.MarketEmptyState
+import top.app.market.ui.component.PageHorizontalPadding
 import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.model.AppActionKind
 import top.app.market.ui.navigation.AppDetailPreloadManager
@@ -128,14 +131,15 @@ fun UpdatesTab(
     }
 
     MainTabScaffold(
-        title = stringResource(Res.string.nav_updates)
+        title = stringResource(Res.string.nav_updates),
     ) { topPadding, backdropModifier, scrollBehavior ->
         val listPadding = PaddingValues(
-            start = 12.dp,
-            end = 12.dp,
+            start = PageHorizontalPadding,
+            end = PageHorizontalPadding,
             top = topPadding + PageVerticalPadding,
             bottom = bottomPadding + PageVerticalPadding,
         )
+        val scrollPadding = PaddingValues(top = topPadding, bottom = bottomPadding)
         val content = when {
             state.updates.isNotEmpty() -> UpdatesContent.Cards
             state.loading -> UpdatesContent.Loading
@@ -150,23 +154,27 @@ fun UpdatesTab(
             modifier = Modifier
                 .fillMaxSize()
                 .background(COUITheme.colorScheme.backgroundWithCard)
-                .then(backdropModifier), label = "updates"
+                .then(backdropModifier),
+            label = "updates",
         ) { target ->
             when (target) {
                 UpdatesContent.Loading -> LoadingBox(Modifier.fillMaxSize().padding(listPadding))
-                UpdatesContent.PermissionRequired -> AppListPermissionRequiredState(
+                UpdatesContent.PermissionRequired -> MarketEmptyState(
+                    title = stringResource(Res.string.app_list_permission_required),
+                    subtitle = stringResource(Res.string.app_list_permission_refresh_hint),
+                    actionText = stringResource(Res.string.go_to_settings),
+                    onActionClick = { uiPlatform.openAppSettings() },
                     modifier = Modifier.fillMaxSize().padding(listPadding),
-                    uiPlatform = uiPlatform,
                 )
 
-                UpdatesContent.Error -> UpdatesHint(
-                    stringResource(Res.string.update_check_failed),
-                    listPadding
+                UpdatesContent.Error -> MarketEmptyState(
+                    title = stringResource(Res.string.update_check_failed),
+                    modifier = Modifier.fillMaxSize().padding(listPadding),
                 )
 
-                UpdatesContent.Empty -> UpdatesHint(
-                    stringResource(Res.string.no_updates),
-                    listPadding
+                UpdatesContent.Empty -> MarketEmptyState(
+                    title = stringResource(Res.string.no_updates),
+                    modifier = Modifier.fillMaxSize().padding(listPadding),
                 )
 
                 UpdatesContent.Cards -> UpdatesCardList(
@@ -174,13 +182,14 @@ fun UpdatesTab(
                     downloadStates = downloadStates,
                     listState = listState,
                     listPadding = listPadding,
+                    scrollPadding = scrollPadding,
                     viewModel = viewModel,
                     onOpenDetail = onOpenDetail,
                     modifier = Modifier
                         .fillMaxHeight()
                         .scrollEndHaptic()
                         .overScrollVertical()
-                        .nestedScroll(scrollBehavior.nestedScrollConnection)
+                        .nestedScroll(scrollBehavior.nestedScrollConnection),
                 )
             }
         }
@@ -189,90 +198,96 @@ fun UpdatesTab(
 
 private enum class UpdatesContent { Loading, PermissionRequired, Error, Empty, Cards }
 
-
 @Composable
 private fun UpdatesCardList(
     updates: List<MarketAppInfo>,
     downloadStates: State<Map<String, DownloadState>>,
     listState: LazyListState,
     listPadding: PaddingValues,
+    scrollPadding: PaddingValues,
     viewModel: UpdatesViewModel,
     onOpenDetail: (MarketAppInfo) -> Unit,
-    modifier: Modifier
+    modifier: Modifier,
 ) {
     val updateActionText = stringResource(Res.string.update)
     val totalUpdateSize = remember(updates) {
         updates.sumOf { app -> app.deltaSize.takeIf { it > 0 } ?: app.apkSize }
     }
-    LazyColumn(
-        state = listState,
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(0.dp),
-        contentPadding = listPadding,
-        flingBehavior = rememberCOUIFlingBehavior(),
-    ) {
-        item(key = "summary") {
-            Card(
-                modifier = Modifier
-                    .padding(bottom = 20.dp)
-                    .fillMaxWidth(),
-                insideMargin = PaddingValues(16.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            modifier = modifier,
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+            contentPadding = listPadding,
+            flingBehavior = rememberCOUIFlingBehavior(),
+        ) {
+            item(key = "summary") {
+                Card(
+                    modifier = Modifier
+                        .padding(bottom = 20.dp)
+                        .fillMaxWidth(),
+                    insideMargin = PaddingValues(16.dp),
                 ) {
-                    Column {
-                        Text(
-                            stringResource(Res.string.num_updates_pending, updates.size),
-                            color = COUITheme.colorScheme.labelPrimary,
-                            style = COUITheme.textStyles.headlineXS.copy(
-                                fontWeight = FontWeight.Medium,
-                                lineHeight = 22.sp,
-                            ),
-                        )
-                        Text(
-                            formatSize(totalUpdateSize),
-                            color = COUITheme.colorScheme.labelSecondaryVariant,
-                            style = COUITheme.textStyles.bodyM.copy(lineHeight = 18.sp),
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column {
+                            Text(
+                                stringResource(Res.string.num_updates_pending, updates.size),
+                                color = COUITheme.colorScheme.labelPrimary,
+                                style = COUITheme.textStyles.headlineXS.copy(
+                                    fontWeight = FontWeight.Medium,
+                                    lineHeight = 22.sp,
+                                ),
+                            )
+                            Text(
+                                formatSize(totalUpdateSize),
+                                color = COUITheme.colorScheme.labelSecondaryVariant,
+                                style = COUITheme.textStyles.bodyM.copy(lineHeight = 18.sp),
+                            )
+                        }
+                        AppButton(
+                            text = stringResource(Res.string.update_all),
+                            onClick = { viewModel.downloadAll(updates) },
+                            minHeight = 34.dp,
+                            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                            colors = ButtonDefaults.buttonColorsPrimary(),
                         )
                     }
-                    AppButton(
-                        text = stringResource(Res.string.update_all),
-                        onClick = { viewModel.downloadAll(updates) },
-                        cornerRadius = 100.dp,
-                        minHeight = 34.dp,
-                        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-                        colors = ButtonDefaults.buttonColorsPrimary(),
+                }
+            }
+            itemsIndexed(updates, key = { _, app -> app.packageName }) { index, app ->
+                val packageName = app.packageName
+                val downloadState by remember(packageName) {
+                    derivedStateOf { downloadStates.value[packageName] }
+                }
+                CardSegmentContainer(
+                    isFirst = index == 0,
+                    isLast = index == updates.lastIndex,
+                    modifier = Modifier.animateItem(placementSpec = null),
+                    horizontalPadding = 0.dp,
+                    dividerStartPadding = 16.dp,
+                ) {
+                    UpdateItemRow(
+                        app = app,
+                        downloadState = downloadState,
+                        onOpenDetail = { onOpenDetail(app) },
+                        onAction = { viewModel.download(app) },
+                        onInstallDownloaded = viewModel::installDownloaded,
+                        onCancel = viewModel::cancelDownload,
+                        onIgnoreOnce = { viewModel.ignoreOnce(app) },
+                        onIgnorePermanent = { viewModel.ignorePermanently(app) },
+                        actionText = updateActionText,
                     )
                 }
             }
         }
-        itemsIndexed(updates, key = { _, app -> app.packageName }) { index, app ->
-            val packageName = app.packageName
-            val downloadState by remember(packageName) {
-                derivedStateOf { downloadStates.value[packageName] }
-            }
-            CardSegmentContainer(
-                isFirst = index == 0,
-                isLast = index == updates.lastIndex,
-                modifier = Modifier.animateItem(placementSpec = null),
-                horizontalPadding = 0.dp,
-            ) {
-                UpdateItemRow(
-                    app = app,
-                    downloadState = downloadState,
-                    onOpenDetail = { onOpenDetail(app) },
-                    onAction = { viewModel.download(app) },
-                    onInstallDownloaded = viewModel::installDownloaded,
-                    onCancel = viewModel::cancelDownload,
-                    onIgnoreOnce = { viewModel.ignoreOnce(app) },
-                    onIgnorePermanent = { viewModel.ignorePermanently(app) },
-                    actionText = updateActionText,
-                )
-            }
-        }
+        CouiVerticalScrollBar(
+            listState = listState,
+            trackPadding = scrollPadding,
+        )
     }
 }
 
@@ -426,6 +441,9 @@ private fun UpdateItemRow(
                 )
             }
             if (showMore) {
+                val cardSurfaceColor = COUITheme.colorScheme.cardBackground.compositeOver(
+                    COUITheme.colorScheme.backgroundWithCard,
+                )
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
@@ -439,13 +457,13 @@ private fun UpdateItemRow(
                         Modifier.width(58.dp).fillMaxHeight().background(
                             Brush.horizontalGradient(
                                 0f to Color.Transparent,
-                                1f to COUITheme.colorScheme.cardBackground,
+                                1f to cardSurfaceColor,
                             ),
                         ),
                     )
                     Text(
                         text = stringResource(Res.string.expand_change_log),
-                        modifier = Modifier.background(COUITheme.colorScheme.cardBackground),
+                        modifier = Modifier.background(cardSurfaceColor),
                         color = COUITheme.colorScheme.primary,
                         style = changeLogStyle,
                     )
@@ -509,50 +527,4 @@ internal fun updateSizeText(app: MarketAppInfo) = buildAnnotatedString {
         fullSizeStart,
         length,
     )
-}
-
-@Composable
-private fun UpdatesHint(text: String, padding: PaddingValues) {
-    Box(
-        modifier = Modifier.fillMaxSize().padding(padding),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = text,
-            color = COUITheme.colorScheme.labelSecondaryVariant,
-            style = COUITheme.textStyles.bodyXL,
-        )
-    }
-}
-
-@Composable
-private fun AppListPermissionRequiredState(
-    modifier: Modifier = Modifier,
-    uiPlatform: UiPlatform,
-) {
-    Column(
-        modifier = modifier.padding(horizontal = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            stringResource(Res.string.app_list_permission_required),
-            color = COUITheme.colorScheme.labelSecondaryVariant,
-            textAlign = TextAlign.Center,
-            style = COUITheme.textStyles.bodyXL,
-        )
-        Text(
-            stringResource(Res.string.app_list_permission_refresh_hint),
-            color = COUITheme.colorScheme.labelSecondaryVariant,
-            textAlign = TextAlign.Center,
-            style = COUITheme.textStyles.bodyM,
-        )
-        AppButton(
-            text = stringResource(Res.string.go_to_settings),
-            onClick = { uiPlatform.openAppSettings() },
-            modifier = Modifier.fillMaxWidth(),
-            cornerRadius = 100.dp,
-            colors = ButtonDefaults.buttonColorsPrimary(),
-        )
-    }
 }

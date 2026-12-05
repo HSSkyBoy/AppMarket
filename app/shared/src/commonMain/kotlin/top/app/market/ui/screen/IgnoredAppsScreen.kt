@@ -2,6 +2,7 @@ package top.app.market.ui.screen
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -10,10 +11,11 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -35,7 +37,9 @@ import top.app.market.resources.system_app_tag
 import top.app.market.ui.component.AppCompactButton
 import top.app.market.ui.component.AppIcon
 import top.app.market.ui.component.CardSegmentContainer
+import top.app.market.ui.component.CouiVerticalScrollBar
 import top.app.market.ui.component.MarketScaffold
+import top.app.market.ui.component.PageHorizontalPadding
 import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.component.SectionTitle
 import top.app.market.ui.util.appDisplayName
@@ -59,40 +63,51 @@ fun IgnoredAppsScreen(
     val onceTitle = stringResource(Res.string.ignored_once)
     val emptyHint = stringResource(Res.string.no_ignored)
     val systemTag = stringResource(Res.string.system_app_tag)
+    val listState = rememberLazyListState()
 
     MarketScaffold(title = stringResource(Res.string.ignored_apps), onBack = onBack) { innerPadding, backdropModifier, scrollBehavior ->
         val layoutDirection = LocalLayoutDirection.current
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(backdropModifier)
-                .scrollEndHaptic()
-                .overScrollVertical()
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
-            flingBehavior = rememberCOUIFlingBehavior(),
-            contentPadding = PaddingValues(
-                start = innerPadding.calculateStartPadding(layoutDirection),
-                end = innerPadding.calculateEndPadding(layoutDirection),
-                top = innerPadding.calculateTopPadding() + PageVerticalPadding,
-                bottom = innerPadding.calculateBottomPadding() + PageVerticalPadding,
-            ),
-        ) {
-            ignoredSection(
-                title = permanentTitle,
-                entries = state.permanent,
-                emptyHint = emptyHint,
-                systemTag = systemTag,
-                isFirst = true,
-                onOpenDetail = onOpenDetail,
-                onRestore = { viewModel.removePermanent(it.packageName) },
-            )
-            ignoredSection(
-                title = onceTitle,
-                entries = state.once,
-                emptyHint = emptyHint,
-                systemTag = systemTag,
-                onOpenDetail = onOpenDetail,
-                onRestore = { viewModel.removeOnce(it.packageName) },
+        Box(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(backdropModifier)
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+                flingBehavior = rememberCOUIFlingBehavior(),
+                contentPadding = PaddingValues(
+                    start = innerPadding.calculateStartPadding(layoutDirection),
+                    end = innerPadding.calculateEndPadding(layoutDirection),
+                    top = innerPadding.calculateTopPadding() + PageVerticalPadding,
+                    bottom = innerPadding.calculateBottomPadding() + PageVerticalPadding,
+                ),
+            ) {
+                ignoredSection(
+                    title = permanentTitle,
+                    entries = state.permanent,
+                    emptyHint = emptyHint,
+                    systemTag = systemTag,
+                    isFirst = true,
+                    onOpenDetail = onOpenDetail,
+                    onRestore = { viewModel.removePermanent(it.packageName) },
+                )
+                ignoredSection(
+                    title = onceTitle,
+                    entries = state.once,
+                    emptyHint = emptyHint,
+                    systemTag = systemTag,
+                    onOpenDetail = onOpenDetail,
+                    onRestore = { viewModel.removeOnce(it.packageName) },
+                )
+            }
+            CouiVerticalScrollBar(
+                listState = listState,
+                trackPadding = PaddingValues(
+                    top = innerPadding.calculateTopPadding(),
+                    bottom = innerPadding.calculateBottomPadding(),
+                ),
             )
         }
     }
@@ -112,11 +127,11 @@ private fun LazyListScope.ignoredSection(
     }
     if (entries.isEmpty()) {
         item(key = "card-$title") {
-            Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+            Card(modifier = Modifier.fillMaxWidth().padding(horizontal = PageHorizontalPadding)) {
                 Text(
                     text = emptyHint,
                     color = COUITheme.colorScheme.labelSecondaryVariant,
-                    style = COUITheme.textStyles.bodyXL,
+                    style = COUITheme.textStyles.bodyM,
                     modifier = Modifier.padding(16.dp),
                 )
             }
@@ -126,6 +141,7 @@ private fun LazyListScope.ignoredSection(
             CardSegmentContainer(
                 isFirst = index == 0,
                 isLast = index == entries.lastIndex,
+                dividerStartPadding = 80.dp,
                 modifier = Modifier.animateItem(placementSpec = null),
             ) {
                 IgnoredAppRow(
@@ -178,7 +194,7 @@ private fun IgnoredAppRow(
         AppCompactButton(
             text = stringResource(Res.string.restore),
             onClick = { onRestore(entry) },
-            modifier = Modifier.width(70.dp),
+            modifier = Modifier.widthIn(min = 70.dp),
         )
     }
 }

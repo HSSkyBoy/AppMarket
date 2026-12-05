@@ -1,63 +1,50 @@
 package top.app.market.ui.component
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
-import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 import top.app.market.resources.Res
 import top.app.market.resources.cancel
 import top.app.market.resources.confirm
 import top.app.market.resources.theme_accent_default
-import io.github.suqi8.coui.kmp.basic.ButtonDefaults
+import top.app.market.ui.component.blur.panelBlur
+import io.github.suqi8.coui.kmp.basic.CardDefaults
+import io.github.suqi8.coui.kmp.basic.ColorSwatchPicker
+import io.github.suqi8.coui.kmp.basic.HsvHueSlider
+import io.github.suqi8.coui.kmp.basic.HsvSaturationSlider
+import io.github.suqi8.coui.kmp.basic.HsvValueSlider
 import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.blur.MaterialBlurDefaults
+import io.github.suqi8.coui.kmp.layout.DialogButtonBar
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarDefaults
+import io.github.suqi8.coui.kmp.layout.DialogDefaults
+import io.github.suqi8.coui.kmp.overlay.OverlayDialog
 import io.github.suqi8.coui.kmp.squircle.squircleBackground
 import io.github.suqi8.coui.kmp.squircle.squircleBorder
-import io.github.suqi8.coui.kmp.squircle.squircleClip
 import io.github.suqi8.coui.kmp.theme.COUITheme
-import io.github.suqi8.coui.kmp.window.WindowDialog
 
-private val PRESET_COLORS = listOf(
+private val PRESET_COLOR_HEX = listOf(
     0xFF5B7CFF, 0xFF32ADE6, 0xFF00C8BE, 0xFF34C759, 0xFF7ED321, 0xFFF7B500,
     0xFFFF9500, 0xFFF65E5E, 0xFFFF2D55, 0xFFAF52C2, 0xFF5856D6, 0xFF8E8E93,
-)
-
-private val HUE_RAMP = listOf(
-    Color(0xFFFF0000), Color(0xFFFFFF00), Color(0xFF00FF00),
-    Color(0xFF00FFFF), Color(0xFF0000FF), Color(0xFFFF00FF), Color(0xFFFF0000),
 )
 
 @Composable
@@ -75,224 +62,98 @@ fun ColorPickerDialog(
     var saturation by remember(show) { mutableFloatStateOf(initialHsv[1]) }
     var value by remember(show) { mutableFloatStateOf(initialHsv[2]) }
     val currentColor = hsvToColor(hue, saturation, value)
+    val presetRows = remember { PRESET_COLOR_HEX.map(::Color).chunked(6) }
+    val blur = panelBlur(MaterialBlurDefaults::dialog)
 
-    WindowDialog(
+    OverlayDialog(
         show = show,
         title = title,
+        backgroundModifier = blur?.backgroundModifier ?: Modifier,
+        backgroundColor = blur?.backgroundColor ?: DialogDefaults.backgroundColor(),
+        materialStroke = blur != null,
         onDismissRequest = onDismissRequest,
-        insideMargin = DpSize(0.dp, 24.dp),
         modifier = modifier,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier
                         .size(36.dp)
-                        .squircleBackground(color = currentColor, cornerRadius = 100.dp),
+                        .squircleBorder(1.dp, COUITheme.colorScheme.outline, CardDefaults.CornerRadius)
+                        .squircleBackground(color = currentColor, cornerRadius = CardDefaults.CornerRadius),
                 )
                 Spacer(Modifier.width(12.dp))
                 Text(
                     text = "#%06X".format(currentColor.toArgb() and 0xFFFFFF),
+                    style = COUITheme.textStyles.headlineXS,
                     color = COUITheme.colorScheme.labelPrimary,
                 )
             }
-            SaturationValuePanel(
-                hue = hue,
-                saturation = saturation,
-                value = value,
-                onChange = { s, v ->
-                    saturation = s
-                    value = v
-                },
+            HsvHueSlider(
+                currentHue = hue,
+                onHueChanged = { newHue -> hue = newHue * 360f },
             )
-            HueBar(
-                hue = hue,
-                onHueChange = { hue = it },
+            HsvSaturationSlider(
+                currentHue = hue,
+                currentSaturation = saturation,
+                onSaturationChanged = { saturation = it },
             )
-            PresetGrid(
-                currentColor = currentColor,
-                onPicked = { picked ->
-                    val pickedHsv = colorToHsv(picked)
-                    hue = pickedHsv[0]
-                    saturation = pickedHsv[1]
-                    value = pickedHsv[2]
-                },
+            HsvValueSlider(
+                currentHue = hue,
+                currentSaturation = saturation,
+                currentValue = value,
+                onValueChanged = { value = it },
             )
-        }
-        Spacer(Modifier.height(16.dp))
-        Row(modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
-            if (onResetRequest != null) {
-                AppTextButton(
-                    modifier = Modifier.weight(1f),
-                    text = stringResource(Res.string.theme_accent_default),
-                    onClick = onResetRequest,
-                )
-                Spacer(Modifier.width(16.dp))
-            }
-            AppTextButton(
-                modifier = Modifier.weight(1f),
-                text = stringResource(Res.string.cancel),
-                onClick = onDismissRequest,
-            )
-            Spacer(Modifier.width(16.dp))
-            AppTextButton(
-                modifier = Modifier.weight(1f),
-                text = stringResource(Res.string.confirm),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-                onClick = { onConfirm(currentColor) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun SaturationValuePanel(
-    hue: Float,
-    saturation: Float,
-    value: Float,
-    onChange: (Float, Float) -> Unit,
-) {
-    var panelSize by remember { mutableStateOf(IntSize.Zero) }
-    val hueColor = hsvToColor(hue, 1f, 1f)
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(180.dp)
-            .squircleClip(12.dp)
-            .onSizeChanged { panelSize = it }
-            .pointerInput(Unit) {
-                detectTapGestures { updateSaturationValue(it, panelSize, onChange) }
-            }
-            .pointerInput(Unit) {
-                detectDragGestures { change, _ ->
-                    updateSaturationValue(change.position, panelSize, onChange)
-                }
-            },
-    ) {
-        Box(
-            Modifier
-                .matchParentSize()
-                .background(Brush.horizontalGradient(listOf(Color.White, hueColor))),
-        )
-        Box(
-            Modifier
-                .matchParentSize()
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black))),
-        )
-        if (panelSize != IntSize.Zero) {
-            val center = Offset(
-                saturation * panelSize.width,
-                (1f - value) * panelSize.height,
-            )
-            Box(
-                Modifier
-                    .align(Alignment.TopStart)
-                    .offset { IntOffset(center.x.roundToInt() - 9, center.y.roundToInt() - 9) }
-                    .size(18.dp)
-                    .border(2.dp, Color.White, CircleShape),
-            )
-        }
-    }
-}
-
-private fun updateSaturationValue(
-    offset: Offset,
-    panelSize: IntSize,
-    onChange: (Float, Float) -> Unit,
-) {
-    if (panelSize.width <= 0 || panelSize.height <= 0) return
-    val s = (offset.x / panelSize.width).coerceIn(0f, 1f)
-    val v = 1f - (offset.y / panelSize.height).coerceIn(0f, 1f)
-    onChange(s, v)
-}
-
-@Composable
-private fun HueBar(
-    hue: Float,
-    onHueChange: (Float) -> Unit,
-) {
-    var barSize by remember { mutableStateOf(IntSize.Zero) }
-    val density = LocalDensity.current
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(28.dp)
-            .squircleClip(100.dp)
-            .onSizeChanged { barSize = it }
-            .background(Brush.horizontalGradient(HUE_RAMP))
-            .pointerInput(Unit) {
-                detectTapGestures { updateHue(it, barSize, onHueChange) }
-            }
-            .pointerInput(Unit) {
-                detectDragGestures { change, _ ->
-                    updateHue(change.position, barSize, onHueChange)
-                }
-            },
-    ) {
-        if (barSize != IntSize.Zero) {
-            val thumbSizePx = with(density) { 6.dp.toPx() }
-            val thumbOffset = IntOffset(
-                (hue / 360f * barSize.width).roundToInt() - (thumbSizePx / 2f).roundToInt(),
-                0,
-            )
-            Box(
-                Modifier
-                    .align(Alignment.CenterStart)
-                    .offset { thumbOffset }
-                    .size(width = 6.dp, height = 32.dp)
-                    .background(Color.White, CircleShape),
-            )
-        }
-    }
-}
-
-private fun updateHue(
-    offset: Offset,
-    barSize: IntSize,
-    onHueChange: (Float) -> Unit,
-) {
-    if (barSize.width <= 0) return
-    onHueChange((offset.x / barSize.width).coerceIn(0f, 1f) * 360f)
-}
-
-@Composable
-private fun PresetGrid(
-    currentColor: Color,
-    onPicked: (Color) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        PRESET_COLORS.chunked(6).forEach { rowColors ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                rowColors.forEach { argb ->
-                    val color = Color(argb)
-                    val selected = color == currentColor
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .then(
-                                if (selected) {
-                                    Modifier.squircleBorder(
-                                        width = 2.dp,
-                                        color = COUITheme.colorScheme.primary,
-                                        cornerRadius = 100.dp,
-                                    )
-                                } else {
-                                    Modifier
-                                }
-                            )
-                            .padding(4.dp)
-                            .squircleBackground(color = color, cornerRadius = 100.dp)
-                            .pointerInput(color) { detectTapGestures { onPicked(color) } },
+                presetRows.forEach { rowColors ->
+                    val selectedIndex = rowColors.indexOfFirst { it.toArgb() == currentColor.toArgb() }
+                    ColorSwatchPicker(
+                        colors = rowColors,
+                        selectedIndex = selectedIndex,
+                        onSwatchSelected = { index ->
+                            val picked = rowColors.getOrNull(index) ?: return@ColorSwatchPicker
+                            val pickedHsv = colorToHsv(picked)
+                            hue = pickedHsv[0]
+                            saturation = pickedHsv[1]
+                            value = pickedHsv[2]
+                        },
+                        swatchSize = 30.dp,
+                        cellSize = 40.dp,
                     )
                 }
             }
         }
+        DialogButtonBar(
+            negative = DialogButtonBarAction(
+                text = stringResource(Res.string.cancel),
+                onClick = onDismissRequest,
+            ),
+            positive = DialogButtonBarAction(
+                text = stringResource(Res.string.confirm),
+                recommended = true,
+                onClick = { onConfirm(currentColor) },
+            ),
+            neutral = onResetRequest?.let { reset ->
+                DialogButtonBarAction(
+                    text = stringResource(Res.string.theme_accent_default),
+                    onClick = reset,
+                )
+            },
+            neutralColors = if (blur != null) {
+                DialogButtonBarDefaults.materialButtonColors()
+            } else {
+                DialogButtonBarDefaults.buttonColors()
+            },
+        )
     }
 }
 

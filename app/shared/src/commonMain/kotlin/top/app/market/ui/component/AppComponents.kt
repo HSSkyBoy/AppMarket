@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -73,15 +73,20 @@ import org.jetbrains.compose.resources.stringResource
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardColors
 import io.github.suqi8.coui.kmp.basic.CardDefaults
+import io.github.suqi8.coui.kmp.basic.DividerDefaults
 import io.github.suqi8.coui.kmp.basic.DropdownImpl
+import io.github.suqi8.coui.kmp.basic.EmptyState
+import io.github.suqi8.coui.kmp.basic.EmptyStateSizeType
+import io.github.suqi8.coui.kmp.basic.HorizontalDivider
 import io.github.suqi8.coui.kmp.basic.InfiniteProgressIndicator
 import io.github.suqi8.coui.kmp.basic.ListPopupColumn
 import io.github.suqi8.coui.kmp.basic.PopupPositionProvider
+import io.github.suqi8.coui.kmp.basic.TagView
+import io.github.suqi8.coui.kmp.basic.TagViewDefaults
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.overlay.OverlayListPopup
 import io.github.suqi8.coui.kmp.squircle.squircleBorder
 import io.github.suqi8.coui.kmp.squircle.squircleClip
-import io.github.suqi8.coui.kmp.squircle.squircleSurface
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import coil3.Image as CoilImage
 
@@ -117,7 +122,6 @@ fun AppAsyncImage(
         }
     }
     var loading by remember(url) { mutableStateOf(true) }
-    // onSuccess 在主线程，而取色要做整图位图拷贝
     var sampledImage by remember(url) { mutableStateOf<CoilImage?>(null) }
     val currentOnDominantColor by rememberUpdatedState(onDominantColor)
     val currentOnLoaded by rememberUpdatedState(onLoaded)
@@ -202,12 +206,12 @@ fun RelatedAppsCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        cornerRadius = 16.dp,
+        cornerRadius = CardDefaults.CornerRadius,
         colors = colors,
         insideMargin = PaddingValues(0.dp),
     ) {
         Column {
-            apps.forEach { app ->
+            apps.forEachIndexed { index, app ->
                 RelatedAppRow(
                     app = app,
                     title = title(app),
@@ -215,6 +219,13 @@ fun RelatedAppsCard(
                     onOpenApp = { onOpenApp(app) },
                     action = { action(app) },
                 )
+                if (index < apps.lastIndex) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(start = 72.dp, end = DividerDefaults.CardInset),
+                        thickness = DividerDefaults.Thickness,
+                        color = DividerDefaults.DividerColor,
+                    )
+                }
             }
         }
     }
@@ -271,11 +282,30 @@ fun RelatedAppRow(
 
 @Composable
 fun LoadingBox(modifier: Modifier = Modifier) {
-    // Default fills width only (wrap height); pass Modifier.fillParentMaxSize() from a LazyColumn
-    // item to truly center the spinner in the viewport instead of pinning it to the top.
     Box(modifier.fillMaxWidth().padding(20.dp), contentAlignment = Alignment.Center) {
         InfiniteProgressIndicator()
     }
+}
+
+@Composable
+fun MarketEmptyState(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    actionText: String? = null,
+    onActionClick: (() -> Unit)? = null,
+    sizeType: EmptyStateSizeType = EmptyStateSizeType.Auto,
+    illustration: (@Composable () -> Unit)? = null,
+) {
+    EmptyState(
+        title = title,
+        modifier = modifier,
+        subtitle = subtitle,
+        actionText = actionText,
+        onActionClick = onActionClick,
+        sizeType = sizeType,
+        illustration = illustration,
+    )
 }
 
 private const val CollapsedChangeLogMaxLines = 1
@@ -296,7 +326,7 @@ fun AppRow(
     onIgnorePermanent: (() -> Unit)? = null,
     showUpdateLog: Boolean = false,
     showSearchTags: Boolean = false,
-    /** 单源没有歧义，只在多源时标来源。 */
+    /** 單源沒有歧義，只在多源時標來源。 */
     showSourceTag: Boolean = false,
     initialChangeLogExpanded: Boolean = false,
     grouped: Boolean = false,
@@ -459,21 +489,17 @@ fun AppRow(
     }
 }
 
-/** Small muted tag shown after the app name for search-result markers (promoted / quick app). */
+/** 搜尋與多源標籤（採用 COUI 原生 [TagView]）。 */
 @Composable
 private fun SearchTag(text: String, modifier: Modifier = Modifier) {
-    Text(
+    TagView(
         text = text,
-        color = COUITheme.colorScheme.labelSecondaryVariant,
-        style = COUITheme.textStyles.bodyXS,
-        maxLines = 1,
-        softWrap = false,
-        modifier = modifier
-            .squircleSurface(
-                color = COUITheme.colorScheme.labelSecondaryVariant.copy(alpha = 0.15f),
-                cornerRadius = 5.dp,
-            )
-            .padding(horizontal = 5.dp, vertical = 1.dp),
+        modifier = modifier,
+        colors = TagViewDefaults.tagViewColors(
+            containerColor = COUITheme.colorScheme.labelSecondaryVariant.copy(alpha = 0.15f),
+            contentColor = COUITheme.colorScheme.labelSecondaryVariant,
+        ),
+        insideMargin = PaddingValues(horizontal = 5.dp, vertical = 1.dp),
     )
 }
 
@@ -491,6 +517,9 @@ private fun UpdateChangeLogText(
     val actionColor = COUITheme.colorScheme.primary
     val expandText = stringResource(Res.string.expand_change_log)
     val collapseText = stringResource(Res.string.collapse_change_log)
+    val cardSurfaceColor = COUITheme.colorScheme.cardBackground.compositeOver(
+        COUITheme.colorScheme.backgroundWithCard
+    )
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val widthPx = with(LocalDensity.current) { maxWidth.roundToPx() }
@@ -562,7 +591,7 @@ private fun UpdateChangeLogText(
                                 Brush.horizontalGradient(
                                     listOf(
                                         Color.Transparent,
-                                        COUITheme.colorScheme.cardBackground
+                                        cardSurfaceColor,
                                     ),
                                 ),
                             ),
@@ -573,7 +602,7 @@ private fun UpdateChangeLogText(
                             color = actionColor,
                             onClick = { onExpandedChange(true) },
                             onLongPress = onLongPress,
-                            modifier = Modifier.background(COUITheme.colorScheme.cardBackground),
+                            modifier = Modifier.background(cardSurfaceColor),
                         )
                     }
                 }
@@ -592,9 +621,10 @@ private fun ChangeLogBodyText(
     onLongPress: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    BasicText(
+    Text(
         text = text,
-        style = style.copy(color = color),
+        style = style,
+        color = color,
         maxLines = maxLines,
         overflow = if (maxLines == CollapsedChangeLogMaxLines) TextOverflow.Ellipsis else TextOverflow.Clip,
         modifier = modifier.pointerInput(text, onOpenDetail, onLongPress) {
@@ -615,9 +645,10 @@ private fun ChangeLogActionText(
     onLongPress: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    BasicText(
+    Text(
         text = text,
-        style = style.copy(color = color),
+        style = style,
+        color = color,
         maxLines = 1,
         overflow = TextOverflow.Clip,
         modifier = modifier.pointerInput(text, onClick, onLongPress) {

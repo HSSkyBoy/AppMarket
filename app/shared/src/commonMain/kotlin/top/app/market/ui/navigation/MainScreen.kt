@@ -273,6 +273,7 @@ fun MainPage(
                     installerSettingsViewModel = installerSettingsViewModel,
                     bottomPadding = bottomPadding,
                     appManagementSupported = appManagementSupported,
+                    isCurrentPage = selectedPage == tabs.indexOf(MainTab.Settings),
                     onNavigateDeviceProfile = { navigator.push(Route.DeviceProfile) },
                     onNavigateInstaller = { navigator.push(Route.InstallerSettings) },
                     onNavigateIgnored = { navigator.push(Route.IgnoredApps) },

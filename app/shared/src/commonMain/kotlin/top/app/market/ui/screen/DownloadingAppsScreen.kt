@@ -6,18 +6,22 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -38,6 +42,8 @@ import top.app.market.resources.waiting_install_confirmation
 import top.app.market.ui.component.AppActionButton
 import top.app.market.ui.component.AppIcon
 import top.app.market.ui.component.CardSegmentContainer
+import top.app.market.ui.component.CouiVerticalScrollBar
+import top.app.market.ui.component.MarketEmptyState
 import top.app.market.ui.component.MarketScaffold
 import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.model.AppActionKind
@@ -59,55 +65,65 @@ fun DownloadingAppsScreen(
     val states by viewModel.downloadStates.collectAsStateWithLifecycle()
     val entries = remember(states) { states.values.sortedBy(DownloadState::displayName) }
     val downloadText = stringResource(Res.string.download)
+    val listState = rememberLazyListState()
 
     MarketScaffold(
         title = stringResource(Res.string.downloading_apps),
         onBack = onBack,
     ) { innerPadding, backdropModifier, scrollBehavior ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(backdropModifier)
-                .scrollEndHaptic()
-                .overScrollVertical()
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
-            flingBehavior = rememberCOUIFlingBehavior(),
-            contentPadding = PaddingValues(
-                top = innerPadding.calculateTopPadding() + PageVerticalPadding,
-                bottom = innerPadding.calculateBottomPadding() + PageVerticalPadding,
-            ),
-        ) {
-            if (entries.isEmpty()) {
-                item(key = "empty") {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().padding(top = 120.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = stringResource(Res.string.downloading_apps_empty),
-                            style = COUITheme.textStyles.bodyXL,
-                            color = COUITheme.colorScheme.labelSecondaryVariant,
+        val layoutDirection = LocalLayoutDirection.current
+        val contentPadding = PaddingValues(
+            start = innerPadding.calculateStartPadding(layoutDirection),
+            end = innerPadding.calculateEndPadding(layoutDirection),
+            top = innerPadding.calculateTopPadding() + PageVerticalPadding,
+            bottom = innerPadding.calculateBottomPadding() + PageVerticalPadding,
+        )
+        Box(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(backdropModifier)
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+                flingBehavior = rememberCOUIFlingBehavior(),
+                contentPadding = contentPadding,
+            ) {
+                if (entries.isEmpty()) {
+                    item(key = "empty") {
+                        MarketEmptyState(
+                            title = stringResource(Res.string.downloading_apps_empty),
+                            modifier = Modifier.fillParentMaxSize(),
                         )
                     }
-                }
-            } else {
-                itemsIndexed(entries, key = { _, state -> state.packageName }) { index, state ->
-                    CardSegmentContainer(
-                        isFirst = index == 0,
-                        isLast = index == entries.lastIndex,
-                        modifier = Modifier.animateItem(placementSpec = null),
-                    ) {
-                        DownloadingAppRow(
-                            state = state,
-                            actionText = downloadText,
-                            onOpenDetail = { onOpenDetail(state) },
-                            onResume = { viewModel.resume(state) },
-                            onInstallDownloaded = viewModel::installDownloaded,
-                            onCancel = viewModel::pause,
-                        )
+                } else {
+                    itemsIndexed(entries, key = { _, state -> state.packageName }) { index, state ->
+                        CardSegmentContainer(
+                            isFirst = index == 0,
+                            isLast = index == entries.lastIndex,
+                            dividerStartPadding = 76.dp,
+                            modifier = Modifier.animateItem(placementSpec = null),
+                        ) {
+                            DownloadingAppRow(
+                                state = state,
+                                actionText = downloadText,
+                                onOpenDetail = { onOpenDetail(state) },
+                                onResume = { viewModel.resume(state) },
+                                onInstallDownloaded = viewModel::installDownloaded,
+                                onCancel = viewModel::pause,
+                            )
+                        }
                     }
                 }
             }
+            CouiVerticalScrollBar(
+                listState = listState,
+                trackPadding = PaddingValues(
+                    top = innerPadding.calculateTopPadding(),
+                    bottom = innerPadding.calculateBottomPadding(),
+                ),
+            )
         }
     }
 }
@@ -161,7 +177,7 @@ private fun DownloadingAppRow(
             onCancel = onCancel,
             minHeight = 34.dp,
             insideMargin = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-            modifier = Modifier.width(70.dp),
+            modifier = Modifier.widthIn(min = 70.dp),
         )
     }
 }

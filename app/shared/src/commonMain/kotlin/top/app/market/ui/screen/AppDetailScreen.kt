@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -61,6 +62,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -154,9 +156,13 @@ import top.app.market.ui.component.AppButton
 import top.app.market.ui.component.AppIcon
 import top.app.market.ui.component.AppVideoViewer
 import top.app.market.ui.component.CollapsibleMarketScaffold
+import top.app.market.ui.component.CouiVerticalScrollBar
 import top.app.market.ui.component.LoadingBox
+import top.app.market.ui.component.MarketEmptyState
+import top.app.market.ui.component.PageHorizontalPadding
 import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.component.RelatedAppsCard
+import top.app.market.ui.component.blur.panelBlur
 import top.app.market.ui.model.AppActionKind
 import top.app.market.ui.model.actionKind
 import top.app.market.ui.util.LocalStripAppNameSubtitle
@@ -189,9 +195,11 @@ import io.github.suqi8.coui.kmp.basic.PopupPositionProvider
 import io.github.suqi8.coui.kmp.basic.ScrollBehavior
 import io.github.suqi8.coui.kmp.basic.SmallTitle
 import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.blur.MaterialBlurDefaults
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.More
 import io.github.suqi8.coui.kmp.icon.extended.Play
+import io.github.suqi8.coui.kmp.layout.BottomSheetDefaults
 import io.github.suqi8.coui.kmp.overlay.OverlayBottomSheet
 import io.github.suqi8.coui.kmp.overlay.OverlayListPopup
 import io.github.suqi8.coui.kmp.squircle.squircleBackground
@@ -420,19 +428,12 @@ fun AppDetailScreen(
                 ) { target ->
                     when (target) {
                         DetailPhase.Loading -> LoadingBox(Modifier.fillMaxSize())
-                        DetailPhase.Error -> Box(
+                        DetailPhase.Error -> MarketEmptyState(
+                            title = state.errorMessage,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(horizontal = 32.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = state.errorMessage,
-                                color = COUITheme.colorScheme.labelSecondaryVariant,
-                                style = COUITheme.textStyles.bodyXL,
-                                textAlign = TextAlign.Center,
-                            )
-                        }
+                        )
 
                         DetailPhase.Content -> current?.let { detail ->
                             AppDetailContent(
@@ -544,148 +545,196 @@ private fun AppDetailContent(
     var promotionSheetIndex by rememberSaveable(current.app.appId) { mutableIntStateOf(0) }
     val sheetPromotion = current.promotions.getOrNull(promotionSheetIndex)
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .scrollEndHaptic()
-            .overScrollVertical()
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
-        contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-        flingBehavior = rememberCOUIFlingBehavior(),
-    ) {
-        item(key = "stats") {
-            AppDetailStatsRow(
-                rating = formatRating(current.app.ratingScore),
-                reviews = commentsLabel,
-                downloads = current.downloadCount
-                    .takeUnless { current.app.source == AppSource.SAMSUNG }
-                    ?.let { formatCount(it).ifBlank { "0" } },
-                downloadsLabel = downloadCountLabel,
-                appSize = formatSize(current.app.apkSize).ifBlank { "--" },
-                appSizeLabel = appSizeLabel,
-                ageClassification = current.ageClassification,
-                ageLabel = ageLabel,
-                onReviewsClick = if (current.comments.isNotEmpty()) {
-                    { showCommentsSheet = true }
-                } else {
-                    null
-                },
-            )
-        }
+    val listState = rememberLazyListState()
 
-        val showPromotionsSection = showPromotions && current.promotions.isNotEmpty()
-        if (isPlaceholder || showPromotionsSection || current.videos.isNotEmpty() || current.screenshots.isNotEmpty() || introduction.isNotBlank() || current.changeLog.isNotBlank()) {
-            item(key = "preview") {
-                PreviewAndIntroductionSection(
-                    current = current,
-                    isPlaceholder = isPlaceholder,
-                    showPromotions = showPromotionsSection,
-                    promotionsTitle = promotionsTitle,
-                    screenshotsTitle = previewTitle,
-                    hiddenScreenshot = hiddenScreenshot,
-                    onExpandScreenshot = onExpandScreenshot,
-                    onScreenshotCardPositioned = onScreenshotCardPositioned,
-                    onPlayVideo = onPlayVideo,
-                    playingVideoUrl = playingVideoUrl,
-                    onVideoCardPositioned = onVideoCardPositioned,
-                    introduction = introduction,
-                    onOpenPromotion = {
-                        promotionSheetIndex = it
-                        showPromotionSheet = true
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .scrollEndHaptic()
+                .overScrollVertical()
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
+            contentPadding = contentPadding,
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+            flingBehavior = rememberCOUIFlingBehavior(),
+        ) {
+            item(key = "stats") {
+                AppDetailStatsRow(
+                    rating = formatRating(current.app.ratingScore),
+                    reviews = commentsLabel,
+                    downloads = current.downloadCount
+                        .takeUnless { current.app.source == AppSource.SAMSUNG }
+                        ?.let { formatCount(it).ifBlank { "0" } },
+                    downloadsLabel = downloadCountLabel,
+                    appSize = formatSize(current.app.apkSize).ifBlank { "--" },
+                    appSizeLabel = appSizeLabel,
+                    ageClassification = current.ageClassification,
+                    ageLabel = ageLabel,
+                    onReviewsClick = if (current.comments.isNotEmpty()) {
+                        { showCommentsSheet = true }
+                    } else {
+                        null
                     },
-                    onSaveImage = saveImage,
                 )
             }
-        }
 
-        item(key = "appinfo") {
-            DetailSection(
-                title = appInfoTitle,
-            ) {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp),
-                    cornerRadius = 16.dp,
-                    insideMargin = PaddingValues(16.dp),
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        InfoLine(packageNameLabel, current.app.packageName)
-                        InfoLine(versionLabel, current.app.versionName)
-                        if (current.updateTime > 0L) {
-                            val date = localDateOf(current.updateTime)
-                            InfoLine(
-                                updateTimeLabel,
-                                stringResource(
-                                    Res.string.date_full,
-                                    date.year,
-                                    date.month.number,
-                                    date.day
-                                ),
-                            )
-                        }
-                        if (current.registrationNum.isNotBlank()) {
-                            InfoLine(registrationLabel, current.registrationNum)
-                        }
-                        if (current.privacyUrl.isNotBlank()) {
-                            InfoLine(
-                                label = privacyLabel,
-                                value = tapToOpenText,
-                                valueColor = COUITheme.colorScheme.primary,
-                                onValueClick = { uriHandler.openUri(current.privacyUrl) },
-                            )
-                        }
-                        if (current.app.packageName.isNotBlank()) {
-                            InfoLine(
-                                label = historicalVersionsLabel,
-                                value = historicalVersionsSummary,
-                                valueColor = COUITheme.colorScheme.primary,
-                                onValueClick = { onOpenHistory(current.app) },
-                            )
-                        }
-                    }
+            val showPromotionsSection = showPromotions && current.promotions.isNotEmpty()
+            if (isPlaceholder || showPromotionsSection || current.videos.isNotEmpty() || current.screenshots.isNotEmpty() || introduction.isNotBlank() || current.changeLog.isNotBlank()) {
+                item(key = "preview") {
+                    PreviewAndIntroductionSection(
+                        current = current,
+                        isPlaceholder = isPlaceholder,
+                        showPromotions = showPromotionsSection,
+                        promotionsTitle = promotionsTitle,
+                        screenshotsTitle = previewTitle,
+                        hiddenScreenshot = hiddenScreenshot,
+                        onExpandScreenshot = onExpandScreenshot,
+                        onScreenshotCardPositioned = onScreenshotCardPositioned,
+                        onPlayVideo = onPlayVideo,
+                        playingVideoUrl = playingVideoUrl,
+                        onVideoCardPositioned = onVideoCardPositioned,
+                        introduction = introduction,
+                        onOpenPromotion = {
+                            promotionSheetIndex = it
+                            showPromotionSheet = true
+                        },
+                        onSaveImage = saveImage,
+                    )
                 }
             }
-        }
 
-        if (showComments && current.comments.isNotEmpty()) {
-            item(key = "comments") {
-                val displayedComments = current.comments.take(2)
+            item(key = "appinfo") {
                 DetailSection(
-                    title = commentsTitle,
+                    title = appInfoTitle,
                 ) {
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp),
-                        cornerRadius = 16.dp,
+                            .padding(horizontal = PageHorizontalPadding),
+                        cornerRadius = CardDefaults.CornerRadius,
                         insideMargin = PaddingValues(16.dp),
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                            Column {
-                                Text(
-                                    text = formatRating(current.app.ratingScore),
-                                    color = COUITheme.colorScheme.labelPrimary,
-                                    style = COUITheme.textStyles.displayS.copy(lineHeight = 40.sp),
-                                )
-                                Text(
-                                    text = commentsLabel,
-                                    color = COUITheme.colorScheme.labelSecondaryVariant,
-                                    style = COUITheme.textStyles.bodyM.copy(lineHeight = 18.sp),
+                            InfoLine(packageNameLabel, current.app.packageName)
+                            InfoLine(versionLabel, current.app.versionName)
+                            if (current.updateTime > 0L) {
+                                val date = localDateOf(current.updateTime)
+                                InfoLine(
+                                    updateTimeLabel,
+                                    stringResource(
+                                        Res.string.date_full,
+                                        date.year,
+                                        date.month.number,
+                                        date.day,
+                                    ),
                                 )
                             }
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                displayedComments.forEach { comment ->
-                                    CommentContent(comment)
+                            if (current.registrationNum.isNotBlank()) {
+                                InfoLine(registrationLabel, current.registrationNum)
+                            }
+                            if (current.privacyUrl.isNotBlank()) {
+                                InfoLine(
+                                    label = privacyLabel,
+                                    value = tapToOpenText,
+                                    valueColor = COUITheme.colorScheme.primary,
+                                    onValueClick = { uriHandler.openUri(current.privacyUrl) },
+                                )
+                            }
+                            if (current.app.packageName.isNotBlank()) {
+                                InfoLine(
+                                    label = historicalVersionsLabel,
+                                    value = historicalVersionsSummary,
+                                    valueColor = COUITheme.colorScheme.primary,
+                                    onValueClick = { onOpenHistory(current.app) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (showComments && current.comments.isNotEmpty()) {
+                item(key = "comments") {
+                    val displayedComments = current.comments.take(2)
+                    DetailSection(
+                        title = commentsTitle,
+                    ) {
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = PageHorizontalPadding),
+                            cornerRadius = CardDefaults.CornerRadius,
+                            insideMargin = PaddingValues(16.dp),
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                Column {
+                                    Text(
+                                        text = formatRating(current.app.ratingScore),
+                                        color = COUITheme.colorScheme.labelPrimary,
+                                        style = COUITheme.textStyles.displayS.copy(lineHeight = 40.sp),
+                                    )
+                                    Text(
+                                        text = commentsLabel,
+                                        color = COUITheme.colorScheme.labelSecondaryVariant,
+                                        style = COUITheme.textStyles.bodyM.copy(lineHeight = 18.sp),
+                                    )
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    displayedComments.forEach { comment ->
+                                        CommentContent(comment)
+                                    }
+                                }
+                                if (current.comments.size > 2) {
+                                    Text(
+                                        text = viewMoreText,
+                                        color = COUITheme.colorScheme.primary,
+                                        style = COUITheme.textStyles.bodyXL.copy(lineHeight = 22.sp),
+                                        modifier = Modifier.clickable { showCommentsSheet = true },
+                                    )
                                 }
                             }
-                            if (current.comments.size > 2) {
-                                Text(
-                                    text = viewMoreText,
-                                    color = COUITheme.colorScheme.primary,
-                                    style = COUITheme.textStyles.bodyXL.copy(lineHeight = 22.sp),
-                                    modifier = Modifier.clickable { showCommentsSheet = true },
+                        }
+                    }
+                }
+            }
+
+            val sameDeveloper = current.sameDeveloperApps
+                .filter {
+                    it.appId != current.app.appId &&
+                            !it.packageName.equals(current.app.packageName, ignoreCase = true)
+                }
+                .take(3)
+            if (showSameDeveloper && sameDeveloper.isNotEmpty()) {
+                item(key = "samedev") {
+                    DetailSection(
+                        title = sameDeveloperTitle,
+                    ) {
+                        Box(Modifier.padding(horizontal = PageHorizontalPadding)) {
+                            RelatedAppsCard(
+                                apps = sameDeveloper,
+                                onOpenApp = onOpenDetail,
+                                title = { app -> app.displayName.splitAppDisplayName(app.source).appName },
+                                summary = { app ->
+                                    (if (stripNameSubtitle) "" else app.displayName.splitAppDisplayName(app.source).description)
+                                        .ifBlank { app.publisherName }
+                                },
+                                colors = CardDefaults.defaultColors(),
+                            ) { app ->
+                                val reservation = app.isReservation()
+                                val rowDownloadState = remember(app.packageName) {
+                                    derivedStateOf { downloadStates.value[app.packageName] }
+                                }
+                                DetailActionButton(
+                                    packageName = app.packageName,
+                                    actionText = if (reservation) reserveText else installText,
+                                    actionKind = if (reservation) AppActionKind.RESERVE else AppActionKind.INSTALL,
+                                    downloadStateProvider = rowDownloadState,
+                                    onAction = { viewModel.install(app) },
+                                    onResumeDownload = { viewModel.install(app) },
+                                    onInstallDownloaded = viewModel::installDownloaded,
+                                    onCancel = viewModel::cancelDownload,
+                                    minHeight = 34.dp,
                                 )
                             }
                         }
@@ -693,84 +742,56 @@ private fun AppDetailContent(
                 }
             }
         }
-
-        val sameDeveloper = current.sameDeveloperApps
-            .filter {
-                it.appId != current.app.appId &&
-                        !it.packageName.equals(current.app.packageName, ignoreCase = true)
-            }
-            .take(3)
-        if (showSameDeveloper && sameDeveloper.isNotEmpty()) {
-            item(key = "samedev") {
-                DetailSection(
-                    title = sameDeveloperTitle,
-                ) {
-                    Box(Modifier.padding(horizontal = 12.dp)) {
-                        RelatedAppsCard(
-                            apps = sameDeveloper,
-                            onOpenApp = onOpenDetail,
-                            title = { app -> app.displayName.splitAppDisplayName(app.source).appName },
-                            summary = { app ->
-                                (if (stripNameSubtitle) "" else app.displayName.splitAppDisplayName(app.source).description)
-                                    .ifBlank { app.publisherName }
-                            },
-                            colors = CardDefaults.defaultColors(),
-                        ) { app ->
-                            val reservation = app.isReservation()
-                            val rowDownloadState = remember(app.packageName) {
-                                derivedStateOf { downloadStates.value[app.packageName] }
-                            }
-                            DetailActionButton(
-                                packageName = app.packageName,
-                                actionText = if (reservation) reserveText else installText,
-                                actionKind = if (reservation) AppActionKind.RESERVE else AppActionKind.INSTALL,
-                                downloadStateProvider = rowDownloadState,
-                                onAction = { viewModel.install(app) },
-                                onResumeDownload = { viewModel.install(app) },
-                                onInstallDownloaded = viewModel::installDownloaded,
-                                onCancel = viewModel::cancelDownload,
-                                minHeight = 34.dp,
-                            )
-                        }
-                    }
-                }
-            }
-        }
+        CouiVerticalScrollBar(
+            listState = listState,
+            trackPadding = PaddingValues(
+                top = (contentPadding.calculateTopPadding() - PageVerticalPadding).coerceAtLeast(0.dp),
+                bottom = (contentPadding.calculateBottomPadding() - PageVerticalPadding).coerceAtLeast(0.dp),
+            ),
+        )
     }
 
+    val sheetBlur = panelBlur(MaterialBlurDefaults::bottomSheet)
     OverlayBottomSheet(
         show = showCommentsSheet,
         title = commentsTitle,
+        backgroundModifier = sheetBlur?.backgroundModifier ?: Modifier,
+        backgroundColor = sheetBlur?.backgroundColor ?: BottomSheetDefaults.backgroundColor(),
+        materialStroke = sheetBlur != null,
         onDismissRequest = { showCommentsSheet = false },
         enableNestedScroll = true,
     ) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth(),
-            flingBehavior = rememberCOUIFlingBehavior(),
-            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            item(key = "comments-summary") {
-                Column {
-                    Text(
-                        text = formatRating(current.app.ratingScore),
-                        color = COUITheme.colorScheme.labelPrimary,
-                        style = COUITheme.textStyles.displayS.copy(lineHeight = 40.sp),
-                    )
-                    Text(
-                        text = commentsLabel,
-                        color = COUITheme.colorScheme.labelSecondaryVariant,
-                        style = COUITheme.textStyles.bodyM.copy(lineHeight = 18.sp),
-                    )
+        val commentsListState = rememberLazyListState()
+        Box(modifier = Modifier.fillMaxWidth()) {
+            LazyColumn(
+                state = commentsListState,
+                modifier = Modifier.fillMaxWidth(),
+                flingBehavior = rememberCOUIFlingBehavior(),
+                contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                item(key = "comments-summary") {
+                    Column {
+                        Text(
+                            text = formatRating(current.app.ratingScore),
+                            color = COUITheme.colorScheme.labelPrimary,
+                            style = COUITheme.textStyles.displayS.copy(lineHeight = 40.sp),
+                        )
+                        Text(
+                            text = commentsLabel,
+                            color = COUITheme.colorScheme.labelSecondaryVariant,
+                            style = COUITheme.textStyles.bodyM.copy(lineHeight = 18.sp),
+                        )
+                    }
+                }
+                itemsIndexed(
+                    items = current.comments,
+                    key = { index, comment -> "${index}_${comment.userName}" },
+                ) { _, comment ->
+                    CommentContent(comment)
                 }
             }
-            itemsIndexed(
-                items = current.comments,
-                key = { index, comment -> "${index}_${comment.userName}" },
-            ) { _, comment ->
-                CommentContent(comment)
-            }
+            CouiVerticalScrollBar(listState = commentsListState)
         }
     }
 
@@ -817,7 +838,7 @@ private fun AppDetailStatsRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = PageHorizontalPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         DetailStat(
@@ -940,11 +961,11 @@ private fun PreviewAndIntroductionSection(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SmallTitle(
                     text = promotionsTitle,
-                    insideMargin = PaddingValues(horizontal = 28.dp, vertical = 0.dp),
+                    insideMargin = PaddingValues(horizontal = 32.dp, vertical = 0.dp),
                 )
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp),
+                    contentPadding = PaddingValues(horizontal = PageHorizontalPadding),
                 ) {
                     itemsIndexed(
                         current.promotions,
@@ -965,12 +986,12 @@ private fun PreviewAndIntroductionSection(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SmallTitle(
                     text = screenshotsTitle,
-                    insideMargin = PaddingValues(horizontal = 28.dp, vertical = 0.dp),
+                    insideMargin = PaddingValues(horizontal = 32.dp, vertical = 0.dp),
                 )
                 LazyRow(
                     modifier = Modifier.height(PREVIEW_ITEM_HEIGHT),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp),
+                    contentPadding = PaddingValues(horizontal = PageHorizontalPadding),
                 ) {
                     if (isPlaceholder && current.videos.isEmpty() && current.screenshots.isEmpty()) {
                         items(3, key = { "skeleton_$it" }) {
@@ -1031,14 +1052,14 @@ private fun PreviewAndIntroductionSection(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SmallTitle(
                     text = stringResource(Res.string.introduction),
-                    insideMargin = PaddingValues(horizontal = 28.dp, vertical = 0.dp),
+                    insideMargin = PaddingValues(horizontal = 32.dp, vertical = 0.dp),
                 )
                 if (isPlaceholder && introduction.isBlank()) {
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp),
-                        cornerRadius = 16.dp,
+                            .padding(horizontal = PageHorizontalPadding),
+                        cornerRadius = CardDefaults.CornerRadius,
                         insideMargin = PaddingValues(16.dp),
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1075,7 +1096,7 @@ private fun PreviewAndIntroductionSection(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SmallTitle(
                     text = stringResource(Res.string.change_log),
-                    insideMargin = PaddingValues(horizontal = 28.dp, vertical = 0.dp),
+                    insideMargin = PaddingValues(horizontal = 32.dp, vertical = 0.dp),
                 )
                 CollapsibleTextCard(
                     text = current.changeLog,
@@ -1295,7 +1316,6 @@ private fun PromotionDetails(
                         onClick = onOpenOffer,
                         modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 12.dp),
                         colors = ButtonDefaults.buttonColorsPrimary(),
-                        cornerRadius = 100.dp,
                     )
                 }
             }
@@ -1334,11 +1354,13 @@ private fun CollapsibleTextCard(
     val descriptionStyle = COUITheme.textStyles.bodyL.copy(lineHeight = 22.sp)
     Box(
         modifier = Modifier
-            .padding(horizontal = 12.dp)
+            .padding(horizontal = PageHorizontalPadding)
             .fillMaxWidth(),
     ) {
         Card(Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
-            val surface = COUITheme.colorScheme.cardBackground
+            val surface = COUITheme.colorScheme.cardBackground.compositeOver(
+                COUITheme.colorScheme.backgroundWithCard,
+            )
             Box(Modifier.fillMaxWidth()) {
                 Text(
                     text = text,
@@ -1397,7 +1419,7 @@ private fun DetailSection(
         // own the vertical rhythm, matching the app-wide SectionTitle look.
         SmallTitle(
             text = title,
-            insideMargin = PaddingValues(horizontal = 28.dp, vertical = 0.dp),
+            insideMargin = PaddingValues(horizontal = 32.dp, vertical = 0.dp),
         )
         content()
     }
@@ -1425,7 +1447,7 @@ private fun AppDetailHeading(
     Row(
         modifier = Modifier
             .padding(top = 12.dp)
-            .padding(horizontal = 12.dp)
+            .padding(horizontal = PageHorizontalPadding)
             .height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1512,7 +1534,7 @@ private fun DetailMoreMenu(
             onClick = { showMenu = true },
             holdDownState = showMenu,
             backgroundColor = COUITheme.colorScheme.secondaryVariant,
-            cornerRadius = 100.dp,
+            cornerRadius = ButtonDefaults.CornerRadius,
             minHeight = 32.dp,
             minWidth = 32.dp,
         ) {
@@ -1611,7 +1633,6 @@ private fun DetailActionButton(
             } else {
                 ButtonDefaults.buttonColorsPrimary()
             },
-            cornerRadius = 100.dp,
             minHeight = minHeight,
             insideMargin = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
             modifier = modifier,

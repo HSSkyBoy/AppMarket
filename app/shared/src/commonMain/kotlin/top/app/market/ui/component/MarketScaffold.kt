@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,7 +23,10 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -50,21 +54,25 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastFirst
 import androidx.compose.ui.util.fastRoundToInt
 import top.app.market.resources.Res
 import top.app.market.resources.back
 import top.app.market.ui.component.blur.BlurredBar
+import top.app.market.ui.component.blur.LocalPageBackdrop
 import top.app.market.ui.component.blur.progressiveBarBlur
 import top.app.market.ui.component.blur.progressiveBottomBarBlur
 import top.app.market.ui.component.blur.rememberBlurBackdrop
+import top.app.market.ui.component.blur.rememberMaterialBackdropProvider
+import top.app.market.ui.component.blur.rememberPopupMaterialBlur
 import top.app.market.ui.util.rememberIsWideScreen
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import io.github.suqi8.coui.kmp.anim.couiSpring
+import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.IconButton
-import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import io.github.suqi8.coui.kmp.basic.Scaffold
 import io.github.suqi8.coui.kmp.basic.ScrollBehavior
 import io.github.suqi8.coui.kmp.basic.SmallTitle
@@ -72,12 +80,18 @@ import io.github.suqi8.coui.kmp.basic.SmallTopAppBar
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.TopAppBar
 import io.github.suqi8.coui.kmp.basic.TopAppBarDefaults
+import io.github.suqi8.coui.kmp.basic.TopAppBarSearchState
+import io.github.suqi8.coui.kmp.basic.VerticalScrollBar
 import io.github.suqi8.coui.kmp.basic.glowScrollOffsetPx
+import io.github.suqi8.coui.kmp.basic.rememberScrollBarAdapter
 import io.github.suqi8.coui.kmp.blur.LayerBackdrop
 import io.github.suqi8.coui.kmp.blur.TopAppBarGlow
 import io.github.suqi8.coui.kmp.blur.layerBackdrop
+import io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop
+import io.github.suqi8.coui.kmp.effect.LocalPopupMaterialBlur
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Back
+import io.github.suqi8.coui.kmp.interfaces.ExperimentalScrollBarApi
 import io.github.suqi8.coui.kmp.theme.COUITheme
 
 /**
@@ -92,6 +106,8 @@ fun AdaptiveTopAppBar(
     backdrop: LayerBackdrop? = null,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
+    searchState: TopAppBarSearchState? = null,
+    settingsHomeStyle: Boolean = false,
     bottomContent: @Composable () -> Unit = {},
 ) {
     val glowContent: (@Composable BoxScope.() -> Unit)? = if (backdrop != null) {
@@ -124,7 +140,12 @@ fun AdaptiveTopAppBar(
             scrollBehavior = scrollBehavior,
             navigationIcon = navigationIcon,
             actions = actions,
+            expandedHeight = if (settingsHomeStyle) 116.dp else TopAppBarDefaults.ExpandedHeight,
+            largeTitleFontSize = if (settingsHomeStyle) 40.sp else TopAppBarDefaults.largeTitleFontSize(),
+            titlePadding = if (settingsHomeStyle) 24.dp else Dp.Unspecified,
+            largeTitleBottomMargin = if (settingsHomeStyle) 18.dp else Dp.Unspecified,
             glow = glowContent,
+            searchState = searchState,
             bottomContent = bottomContent,
         )
     }
@@ -352,6 +373,8 @@ fun CollapsibleMarketScaffold(
 ) {
     val scrollBehavior = COUIScrollBehavior()
     val backdrop = rememberBlurBackdrop()
+    val materialBackdrop = rememberMaterialBackdropProvider(backdrop)
+    val popupBlur = rememberPopupMaterialBlur(backdrop)
     val blurActive = backdrop != null
     val barColor = if (blurActive) Color.Transparent else COUITheme.colorScheme.backgroundWithCard
     val navigationIconTint = if (expandedContentBehindToolbar) {
@@ -366,31 +389,33 @@ fun CollapsibleMarketScaffold(
 
     Scaffold(
         topBar = {
-            BlurredBar(backdrop = backdrop, blurActive = blurActive) {
-                CollapsibleContentTopAppBar(
-                    title = title,
-                    color = barColor,
-                    scrollBehavior = scrollBehavior,
-                    navigationIcon = {
-                        if (showNavigationIcon) {
-                            val layoutDirection = LocalLayoutDirection.current
-                            IconButton(onClick = onBack) {
-                                Icon(
-                                    imageVector = COUIIcons.Back,
-                                    contentDescription = stringResource(Res.string.back),
-                                    tint = navigationIconTint,
-                                    modifier = Modifier.graphicsLayer {
-                                        scaleX = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
-                                    },
-                                )
+            CompositionLocalProvider(LocalMaterialBackdrop provides materialBackdrop) {
+                BlurredBar(backdrop = backdrop, blurActive = blurActive) {
+                    CollapsibleContentTopAppBar(
+                        title = title,
+                        color = barColor,
+                        scrollBehavior = scrollBehavior,
+                        navigationIcon = {
+                            if (showNavigationIcon) {
+                                val layoutDirection = LocalLayoutDirection.current
+                                IconButton(onClick = onBack) {
+                                    Icon(
+                                        imageVector = COUIIcons.Back,
+                                        contentDescription = stringResource(Res.string.back),
+                                        tint = navigationIconTint,
+                                        modifier = Modifier.graphicsLayer {
+                                            scaleX = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
+                                        },
+                                    )
+                                }
                             }
-                        }
-                    },
-                    actions = actions,
-                    expandedContentBehindToolbar = expandedContentBehindToolbar,
-                    applyWindowInsets = applyWindowInsets,
-                    expandedContent = expandedContent,
-                )
+                        },
+                        actions = actions,
+                        expandedContentBehindToolbar = expandedContentBehindToolbar,
+                        applyWindowInsets = applyWindowInsets,
+                        expandedContent = expandedContent,
+                    )
+                }
             }
         },
         contentWindowInsets = if (applyWindowInsets) {
@@ -400,14 +425,17 @@ fun CollapsibleMarketScaffold(
         },
     ) { innerPadding ->
         val backdropModifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier
-        content(innerPadding, backdropModifier, scrollBehavior)
+        CompositionLocalProvider(
+            LocalPageBackdrop provides backdrop,
+            LocalPopupMaterialBlur provides popupBlur,
+        ) {
+            content(innerPadding, backdropModifier, scrollBehavior)
+        }
     }
 }
 
 /**
- * Blurred, collapsible-app-bar scaffold used by the pushed sub-screens.
- * The [content] receives the inner padding, a backdrop [Modifier] to apply to its scrollable
- * container (so the bars frost over it) and the [ScrollBehavior] to wire into nested scroll.
+ * 推進子頁面共用的可折疊磨砂頂欄腳手架。
  */
 @Composable
 fun MarketScaffold(
@@ -415,80 +443,102 @@ fun MarketScaffold(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
+    searchState: TopAppBarSearchState? = null,
     bottomContent: @Composable (ScrollBehavior) -> Unit = {},
     content: @Composable (innerPadding: PaddingValues, backdropModifier: Modifier, scrollBehavior: ScrollBehavior) -> Unit,
 ) {
     val scrollBehavior = COUIScrollBehavior()
     val backdrop = rememberBlurBackdrop()
+    val materialBackdrop = rememberMaterialBackdropProvider(backdrop)
+    val popupBlur = rememberPopupMaterialBlur(backdrop)
     val blurActive = backdrop != null
     val barColor = if (blurActive) Color.Transparent else COUITheme.colorScheme.backgroundWithCard
 
     Scaffold(
         modifier = modifier,
         topBar = {
-            AdaptiveTopAppBar(
-                title = title,
-                color = barColor,
-                backdrop = backdrop.takeIf { blurActive },
-                scrollBehavior = scrollBehavior,
-                navigationIcon = {
-                    val layoutDirection = LocalLayoutDirection.current
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = COUIIcons.Back,
-                            contentDescription = stringResource(Res.string.back),
-                            tint = COUITheme.colorScheme.labelPrimary,
-                            modifier = Modifier.graphicsLayer {
-                                scaleX = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
-                            },
-                        )
-                    }
-                },
-                actions = actions,
-                bottomContent = { bottomContent(scrollBehavior) },
-            )
+            CompositionLocalProvider(LocalMaterialBackdrop provides materialBackdrop) {
+                AdaptiveTopAppBar(
+                    title = title,
+                    color = barColor,
+                    backdrop = backdrop.takeIf { blurActive },
+                    scrollBehavior = scrollBehavior,
+                    navigationIcon = {
+                        val layoutDirection = LocalLayoutDirection.current
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                imageVector = COUIIcons.Back,
+                                contentDescription = stringResource(Res.string.back),
+                                tint = COUITheme.colorScheme.labelPrimary,
+                                modifier = Modifier.graphicsLayer {
+                                    scaleX = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
+                                },
+                            )
+                        }
+                    },
+                    actions = actions,
+                    searchState = searchState,
+                    bottomContent = { bottomContent(scrollBehavior) },
+                )
+            }
         },
     ) { innerPadding ->
         val backdropModifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier
-        content(innerPadding, backdropModifier, scrollBehavior)
+        CompositionLocalProvider(
+            LocalPageBackdrop provides backdrop,
+            LocalPopupMaterialBlur provides popupBlur,
+        ) {
+            content(innerPadding, backdropModifier, scrollBehavior)
+        }
     }
 }
 
 /**
- * Blurred, collapsible-app-bar scaffold used by each bottom-navigation tab.
- * Unlike [MarketScaffold] there is no back button; the parent owns the bottom navigation bar so
- * the tab only supplies its own large [TopAppBar]. The [content] receives the top inset to feed
- * into its list `contentPadding`, a backdrop [Modifier] for its scrollable container and the
- * [ScrollBehavior] to wire into nested scroll.
+ * 底部導航各分頁共用的無返回鈕折疊頂欄腳手架。
  */
 @Composable
 fun MainTabScaffold(
     title: String,
     actions: @Composable RowScope.() -> Unit = {},
+    searchState: TopAppBarSearchState? = null,
+    settingsHomeStyle: Boolean = false,
+    bottomContent: @Composable () -> Unit = {},
     content: @Composable (topPadding: Dp, backdropModifier: Modifier, scrollBehavior: ScrollBehavior) -> Unit,
 ) {
     val scrollBehavior = COUIScrollBehavior()
     val backdrop = rememberBlurBackdrop()
+    val materialBackdrop = rememberMaterialBackdropProvider(backdrop)
+    val popupBlur = rememberPopupMaterialBlur(backdrop)
     val blurActive = backdrop != null
     val barColor = if (blurActive) Color.Transparent else COUITheme.colorScheme.backgroundWithCard
 
     Scaffold(
         topBar = {
-            AdaptiveTopAppBar(
-                title = title,
-                color = barColor,
-                backdrop = backdrop.takeIf { blurActive },
-                scrollBehavior = scrollBehavior,
-                actions = actions,
-            )
+            CompositionLocalProvider(LocalMaterialBackdrop provides materialBackdrop) {
+                AdaptiveTopAppBar(
+                    title = title,
+                    color = barColor,
+                    backdrop = backdrop.takeIf { blurActive },
+                    scrollBehavior = scrollBehavior,
+                    actions = actions,
+                    searchState = searchState,
+                    settingsHomeStyle = settingsHomeStyle,
+                    bottomContent = bottomContent,
+                )
+            }
         },
     ) { innerPadding ->
         val backdropModifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier
-        content(innerPadding.calculateTopPadding(), backdropModifier, scrollBehavior)
+        CompositionLocalProvider(
+            LocalPageBackdrop provides backdrop,
+            LocalPopupMaterialBlur provides popupBlur,
+        ) {
+            content(innerPadding.calculateTopPadding(), backdropModifier, scrollBehavior)
+        }
     }
 }
 
-/** Feed top bar: collapsing large title, no compact title. Collapsed overlay is a progressive blur when RuntimeShader is available, otherwise the status-bar dim gradient. */
+/** 動態頁專屬頂欄：只顯示折疊大標題，頂部與底部使用漸層模糊過渡。 */
 @Composable
 fun HidingMainTabScaffold(
     title: String,
@@ -500,81 +550,112 @@ fun HidingMainTabScaffold(
     val scrollBehavior = COUIScrollBehavior()
     val density = LocalDensity.current
     val surfaceColor = COUITheme.colorScheme.backgroundWithCard
-    // Desktop windows report no status-bar inset, so the top bar would have no
-    // progressive blur/gradient at all there. Fall back to a default height.
     val statusBarGradientHeight = with(density) {
         (WindowInsets.statusBars.getTop(density).toDp() * 2).coerceAtLeast(56.dp)
     }
     val backdrop = rememberBlurBackdrop()
+    val materialBackdrop = rememberMaterialBackdropProvider(backdrop)
+    val popupBlur = rememberPopupMaterialBlur(backdrop)
     val useProgressiveBlur = backdrop != null
 
     Scaffold(
         modifier = modifier,
         topBar = {
-            Box {
-                TopAppBar(
-                    title = "",
-                    largeTitle = title,
-                    color = Color.Transparent,
-                    scrollBehavior = scrollBehavior,
-                    actions = actions,
-                )
-                if (useProgressiveBlur) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(statusBarGradientHeight)
-                            .graphicsLayer { alpha = scrollBehavior.state.collapsedFraction }
-                            .progressiveBarBlur(backdrop),
+            CompositionLocalProvider(LocalMaterialBackdrop provides materialBackdrop) {
+                Box {
+                    TopAppBar(
+                        title = "",
+                        largeTitle = title,
+                        color = Color.Transparent,
+                        scrollBehavior = scrollBehavior,
+                        actions = actions,
                     )
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(statusBarGradientHeight)
-                            .graphicsLayer { alpha = scrollBehavior.state.collapsedFraction }
-                            .background(
-                                Brush.verticalGradient(
-                                    0f to surfaceColor.copy(alpha = 0.8f),
-                                    1f to surfaceColor.copy(alpha = 0f),
-                                )
-                            ),
-                    )
+                    if (useProgressiveBlur) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(statusBarGradientHeight)
+                                .graphicsLayer { alpha = scrollBehavior.state.collapsedFraction }
+                                .progressiveBarBlur(backdrop),
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(statusBarGradientHeight)
+                                .graphicsLayer { alpha = scrollBehavior.state.collapsedFraction }
+                                .background(
+                                    Brush.verticalGradient(
+                                        0f to surfaceColor.copy(alpha = 0.8f),
+                                        1f to surfaceColor.copy(alpha = 0f),
+                                    )
+                                ),
+                        )
+                    }
                 }
             }
         },
     ) { innerPadding ->
         val backdropModifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier
-        Box(modifier = Modifier.fillMaxSize()) {
-            content(innerPadding.calculateTopPadding(), backdropModifier, scrollBehavior)
-            if (bottomTransitionHeight > 0.dp) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .height(bottomTransitionHeight)
-                        .then(
-                            if (useProgressiveBlur) {
-                                Modifier.progressiveBottomBarBlur(backdrop)
-                            } else {
-                                Modifier.background(
-                                    Brush.verticalGradient(
-                                        0f to surfaceColor.copy(alpha = 0f),
-                                        1f to surfaceColor.copy(alpha = 0.8f),
-                                    ),
-                                )
-                            },
-                        ),
-                )
+        CompositionLocalProvider(
+            LocalPageBackdrop provides backdrop,
+            LocalPopupMaterialBlur provides popupBlur,
+        ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                content(innerPadding.calculateTopPadding(), backdropModifier, scrollBehavior)
+                if (bottomTransitionHeight > 0.dp) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .height(bottomTransitionHeight)
+                            .then(
+                                if (useProgressiveBlur) {
+                                    Modifier.progressiveBottomBarBlur(backdrop)
+                                } else {
+                                    Modifier.background(
+                                        Brush.verticalGradient(
+                                            0f to surfaceColor.copy(alpha = 0f),
+                                            1f to surfaceColor.copy(alpha = 0.8f),
+                                        ),
+                                    )
+                                },
+                            ),
+                    )
+                }
             }
         }
     }
 }
 
-/**
- * Like `padding(top = …)` but reads [top] in the layout phase, so a frame-rate value relayouts
- * instead of recomposing. Mirrors KernelSU's tab-bar spacing under collapsible top bars.
- */
+@OptIn(ExperimentalScrollBarApi::class)
+@Composable
+fun BoxScope.CouiVerticalScrollBar(
+    listState: LazyListState,
+    trackPadding: PaddingValues = PaddingValues(0.dp),
+    modifier: Modifier = Modifier,
+) {
+    VerticalScrollBar(
+        adapter = rememberScrollBarAdapter(listState),
+        modifier = modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+        trackPadding = trackPadding,
+    )
+}
+
+@OptIn(ExperimentalScrollBarApi::class)
+@Composable
+fun BoxScope.CouiVerticalScrollBar(
+    gridState: LazyGridState,
+    trackPadding: PaddingValues = PaddingValues(0.dp),
+    modifier: Modifier = Modifier,
+) {
+    VerticalScrollBar(
+        adapter = rememberScrollBarAdapter(gridState),
+        modifier = modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+        trackPadding = trackPadding,
+    )
+}
+
 fun Modifier.deferredTopPadding(top: () -> Dp): Modifier = layout { measurable, constraints ->
     val topPx = top().roundToPx().coerceAtLeast(0)
     val placeable = measurable.measure(
@@ -596,22 +677,15 @@ fun Modifier.deferredTopPadding(top: () -> Dp): Modifier = layout { measurable, 
     }
 }
 
-/**
- * Uniform vertical gap used app-wide: between the app bars and scrollable page content, and
- * between stacked page elements. Screens add it to their content padding so every page opens
- * and closes with the same breathing room.
- */
+/** COUI 17 標準頁面卡片外距（`COUILayoutGrid.CardMarginHorizontal`）。 */
+val PageHorizontalPadding = 16.dp
+
+/** 頁面與頂/底欄間的標準垂直間隙。 */
 val PageVerticalPadding = 12.dp
 
 /**
- * Section header used across every screen. Wraps COUI [SmallTitle] with a single, uniform
- * [insideMargin] so the top gap above every section title is identical app-wide regardless of what
- * precedes it — 20.dp, slightly larger than [PageVerticalPadding] to set groups apart. To keep
- * that gap uniform, the element directly above a [SectionTitle] must not add its own bottom
- * margin — the title alone owns the spacing (28.dp horizontal keeps the text aligned with
- * card-row content, which sits at 12.dp card margin + 16.dp inner inset). A title that sits
- * directly under the top bar should pass [topPadding] = 0.dp — there the page's
- * [PageVerticalPadding] content inset alone provides the gap.
+ * 全專案通用的分組標題。搭配 16.dp 頁邊距與 16.dp 卡片內邊距使用 32.dp 水平縮排
+ * （對齊 COUI `PreferenceCategoryDefaults.TitleMarginStartLarge`）。
  */
 @Composable
 fun SectionTitle(
@@ -622,6 +696,6 @@ fun SectionTitle(
     SmallTitle(
         text = text,
         modifier = modifier,
-        insideMargin = PaddingValues(start = 28.dp, top = topPadding, end = 28.dp, bottom = 8.dp),
+        insideMargin = PaddingValues(start = 32.dp, top = topPadding, end = 32.dp, bottom = 8.dp),
     )
 }

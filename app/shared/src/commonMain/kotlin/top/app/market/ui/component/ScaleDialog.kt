@@ -1,10 +1,7 @@
 package top.app.market.ui.component
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,10 +14,15 @@ import top.app.market.resources.cancel
 import top.app.market.resources.confirm
 import top.app.market.resources.theme_page_scale
 import top.app.market.resources.theme_page_scale_range
+import top.app.market.ui.component.blur.panelBlur
 import org.jetbrains.compose.resources.stringResource
-import io.github.suqi8.coui.kmp.basic.ButtonDefaults
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.TextField
+import io.github.suqi8.coui.kmp.blur.MaterialBlurDefaults
+import io.github.suqi8.coui.kmp.layout.DialogButtonBar
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import io.github.suqi8.coui.kmp.layout.DialogDefaults
+import io.github.suqi8.coui.kmp.layout.InputDialogDefaults
 import io.github.suqi8.coui.kmp.overlay.OverlayDialog
 import io.github.suqi8.coui.kmp.theme.COUITheme
 
@@ -31,18 +33,22 @@ fun ScaleDialog(
     scaleProvider: () -> Float,
     onScaleChange: (Float) -> Unit,
 ) {
+    val blur = panelBlur(MaterialBlurDefaults::dialog)
     OverlayDialog(
         show = show,
         title = stringResource(Res.string.theme_page_scale),
         summary = stringResource(Res.string.theme_page_scale_range),
+        backgroundModifier = blur?.backgroundModifier ?: Modifier,
+        backgroundColor = blur?.backgroundColor ?: DialogDefaults.backgroundColor(),
+        materialStroke = blur != null,
         onDismissRequest = onDismissRequest,
     ) {
-        androidx.compose.foundation.layout.Column(
-            modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
-        ) {
         var text by remember(show) { mutableStateOf((scaleProvider() * 100).toInt().toString()) }
         TextField(
-            modifier = Modifier.padding(bottom = 16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = InputDialogDefaults.FieldMarginHorizontal)
+                .padding(bottom = 8.dp),
             value = text,
             maxLines = 1,
             trailingIcon = {
@@ -56,25 +62,21 @@ fun ScaleDialog(
                 if (newValue.isEmpty() || newValue.all(Char::isDigit)) text = newValue
             },
         )
-        Row(horizontalArrangement = Arrangement.SpaceBetween) {
-            AppTextButton(
-                modifier = Modifier.weight(1f),
+        DialogButtonBar(
+            negative = DialogButtonBarAction(
                 text = stringResource(Res.string.cancel),
                 onClick = onDismissRequest,
-            )
-            Spacer(Modifier.width(20.dp))
-            AppTextButton(
-                modifier = Modifier.weight(1f),
+            ),
+            positive = DialogButtonBarAction(
                 text = stringResource(Res.string.confirm),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
+                recommended = true,
                 onClick = {
                     val value = text.toIntOrNull()?.coerceIn(80, 110)
                         ?: (scaleProvider() * 100).toInt()
                     onScaleChange(value / 100f)
                     onDismissRequest()
                 },
-            )
-        }
-        }
+            ),
+        )
     }
 }

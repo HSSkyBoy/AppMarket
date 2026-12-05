@@ -22,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,9 +41,10 @@ import top.app.market.resources.no_historical_versions
 import top.app.market.resources.retry
 import top.app.market.resources.waiting_install_confirmation
 import top.app.market.ui.component.AppCompactButton
-import top.app.market.ui.component.AppTextButton
 import top.app.market.ui.component.CardSegmentContainer
+import top.app.market.ui.component.CouiVerticalScrollBar
 import top.app.market.ui.component.LoadingBox
+import top.app.market.ui.component.MarketEmptyState
 import top.app.market.ui.component.MarketScaffold
 import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.util.formatSize
@@ -89,80 +89,81 @@ fun HistoricalVersionsScreen(
         onBack = onBack,
     ) { innerPadding, backdropModifier, scrollBehavior ->
         val layoutDirection = LocalLayoutDirection.current
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxSize()
-                .then(backdropModifier)
-                .scrollEndHaptic()
-                .overScrollVertical()
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
-            flingBehavior = rememberCOUIFlingBehavior(),
-            contentPadding = PaddingValues(
-                start = innerPadding.calculateStartPadding(layoutDirection),
-                end = innerPadding.calculateEndPadding(layoutDirection),
-                top = innerPadding.calculateTopPadding() + PageVerticalPadding,
-                bottom = innerPadding.calculateBottomPadding() + PageVerticalPadding,
-            ),
-        ) {
-            if (state.loading) {
-                item(key = "loading") { LoadingBox(Modifier.fillParentMaxSize()) }
-            } else if (state.items.isEmpty() && state.errorMessage.isBlank()) {
-                item(key = "empty") {
-                    Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(
-                            text = stringResource(Res.string.no_historical_versions),
-                            color = COUITheme.colorScheme.labelSecondaryVariant,
-                            style = COUITheme.textStyles.bodyXL,
+        Box(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(backdropModifier)
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+                flingBehavior = rememberCOUIFlingBehavior(),
+                contentPadding = PaddingValues(
+                    start = innerPadding.calculateStartPadding(layoutDirection),
+                    end = innerPadding.calculateEndPadding(layoutDirection),
+                    top = innerPadding.calculateTopPadding() + PageVerticalPadding,
+                    bottom = innerPadding.calculateBottomPadding() + PageVerticalPadding,
+                ),
+            ) {
+                if (state.loading) {
+                    item(key = "loading") { LoadingBox(Modifier.fillParentMaxSize()) }
+                } else if (state.items.isEmpty() && state.errorMessage.isBlank()) {
+                    item(key = "empty") {
+                        MarketEmptyState(
+                            title = stringResource(Res.string.no_historical_versions),
+                            modifier = Modifier.fillParentMaxSize(),
                         )
                     }
                 }
-            }
 
-            if (state.errorMessage.isNotBlank()) {
-                item(key = "error-${state.errorMessage}") {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                if (state.errorMessage.isNotBlank()) {
+                    item(key = "error-${state.errorMessage}") {
+                        MarketEmptyState(
+                            title = state.errorMessage,
+                            actionText = stringResource(Res.string.retry),
+                            onActionClick = { viewModel.retry(appId, packageName) },
+                            modifier = if (state.items.isEmpty()) {
+                                Modifier.fillParentMaxSize()
+                            } else {
+                                Modifier.fillMaxWidth().padding(vertical = 24.dp)
+                            },
+                        )
+                    }
+                }
+
+                itemsIndexed(
+                    items = state.items,
+                    key = { _, version -> version.versionId },
+                ) { index, version ->
+                    val downloadState = downloadStates[
+                        DownloadTaskKey(version.packageName, version.versionCode)
+                    ]
+                    CardSegmentContainer(
+                        isFirst = index == 0,
+                        isLast = index == state.items.lastIndex,
+                        dividerStartPadding = 16.dp,
                     ) {
-                        Text(
-                            text = state.errorMessage,
-                            color = COUITheme.colorScheme.error,
-                            style = COUITheme.textStyles.bodyXL,
-                            textAlign = TextAlign.Center,
-                        )
-                        AppTextButton(
-                            text = stringResource(Res.string.retry),
-                            onClick = { viewModel.retry(appId, packageName) },
+                        HistoricalVersionRow(
+                            version = version,
+                            downloadState = downloadState,
+                            onDownload = { viewModel.download(version) },
+                            onPause = { viewModel.pause(version) },
                         )
                     }
                 }
-            }
 
-            itemsIndexed(
-                items = state.items,
-                key = { _, version -> version.versionId },
-            ) { index, version ->
-                val downloadState = downloadStates[
-                    DownloadTaskKey(version.packageName, version.versionCode)
-                ]
-                CardSegmentContainer(
-                    isFirst = index == 0,
-                    isLast = index == state.items.lastIndex,
-                ) {
-                    HistoricalVersionRow(
-                        version = version,
-                        downloadState = downloadState,
-                        onDownload = { viewModel.download(version) },
-                        onPause = { viewModel.pause(version) },
-                    )
+                if (state.loadingMore) {
+                    item(key = "loading-more") { LoadingBox(Modifier.fillMaxWidth().padding(20.dp)) }
                 }
             }
-
-            if (state.loadingMore) {
-                item(key = "loading-more") { LoadingBox(Modifier.fillMaxWidth().padding(20.dp)) }
-            }
+            CouiVerticalScrollBar(
+                listState = listState,
+                trackPadding = PaddingValues(
+                    top = innerPadding.calculateTopPadding(),
+                    bottom = innerPadding.calculateBottomPadding(),
+                ),
+            )
         }
     }
 }

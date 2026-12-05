@@ -1,33 +1,21 @@
 package top.app.market.ui.screen
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -38,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -47,7 +34,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
@@ -69,9 +55,15 @@ import top.app.market.resources.search_history
 import top.app.market.resources.update
 import top.app.market.ui.component.AdaptiveTopAppBar
 import top.app.market.ui.component.AppRow
+import top.app.market.ui.component.CouiVerticalScrollBar
 import top.app.market.ui.component.LoadingBox
+import top.app.market.ui.component.MarketEmptyState
+import top.app.market.ui.component.PageHorizontalPadding
 import top.app.market.ui.component.PageVerticalPadding
+import top.app.market.ui.component.blur.LocalPageBackdrop
 import top.app.market.ui.component.blur.rememberBlurBackdrop
+import top.app.market.ui.component.blur.rememberMaterialBackdropProvider
+import top.app.market.ui.component.blur.rememberPopupMaterialBlur
 import top.app.market.ui.model.AppActionKind
 import top.app.market.ui.navigation.AppDetailPreloadManager
 import top.app.market.ui.util.installActionText
@@ -83,23 +75,23 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-import io.github.suqi8.coui.kmp.basic.Icon
-import io.github.suqi8.coui.kmp.basic.InputField
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
+import io.github.suqi8.coui.kmp.basic.CancelButton
+import io.github.suqi8.coui.kmp.basic.InputField
 import io.github.suqi8.coui.kmp.basic.Scaffold
 import io.github.suqi8.coui.kmp.basic.ScrollBehavior
-import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.basic.SearchBar
+import io.github.suqi8.coui.kmp.basic.SearchHistory
+import io.github.suqi8.coui.kmp.basic.SearchHistoryDefaults
 import io.github.suqi8.coui.kmp.blur.layerBackdrop
-import io.github.suqi8.coui.kmp.icon.COUIIcons
-import io.github.suqi8.coui.kmp.icon.extended.Close
-import io.github.suqi8.coui.kmp.squircle.squircleSurface
+import io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop
+import io.github.suqi8.coui.kmp.effect.LocalPopupMaterialBlur
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.utils.overScrollVertical
 import io.github.suqi8.coui.kmp.utils.rememberCOUIFlingBehavior
 import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun SearchTab(
     viewModel: SearchViewModel,
@@ -196,96 +188,102 @@ fun SearchTab(
     )
 
     val backdrop = rememberBlurBackdrop()
+    val materialBackdrop = rememberMaterialBackdropProvider(backdrop)
+    val popupBlur = rememberPopupMaterialBlur(backdrop)
     val blurActive = backdrop != null
     val barColor = if (blurActive) Color.Transparent else COUITheme.colorScheme.backgroundWithCard
 
     Scaffold(
         topBar = {
-            AdaptiveTopAppBar(
-                title = stringResource(Res.string.nav_search),
-                color = barColor,
-                backdrop = backdrop.takeIf { blurActive },
-                scrollBehavior = scrollBehavior,
-                bottomContent = {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        InputField(
-                            query = state.keyword,
-                            onQueryChange = viewModel::setKeyword,
-                            onSearch = {
-                                viewModel.runSearch()
-                                dismissSearchInput()
+            CompositionLocalProvider(LocalMaterialBackdrop provides materialBackdrop) {
+                AdaptiveTopAppBar(
+                    title = stringResource(Res.string.nav_search),
+                    color = barColor,
+                    backdrop = backdrop.takeIf { blurActive },
+                    scrollBehavior = scrollBehavior,
+                    bottomContent = {
+                        SearchBar(
+                            inputField = {
+                                InputField(
+                                    query = state.keyword,
+                                    onQueryChange = viewModel::setKeyword,
+                                    onSearch = {
+                                        viewModel.runSearch()
+                                        dismissSearchInput()
+                                    },
+                                    expanded = searchExpanded,
+                                    onExpandedChange = { searchExpanded = it },
+                                    label = stringResource(Res.string.search_hint),
+                                    interactionSource = interactionSource,
+                                    modifier = Modifier.focusRequester(focusRequester),
+                                )
                             },
-                            expanded = searchExpanded,
-                            onExpandedChange = { searchExpanded = it },
-                            label = stringResource(Res.string.search_hint),
-                            interactionSource = interactionSource,
+                            onExpandedChange = { expanded ->
+                                if (expanded) searchExpanded = true else cancelSearch()
+                            },
+                            expanded = searchActive,
+                            outsideEndAction = {
+                                CancelButton(
+                                    onClick = cancelSearch,
+                                    text = stringResource(Res.string.cancel),
+                                )
+                            },
                             modifier = Modifier
-                                .focusRequester(focusRequester)
-                                .weight(1f)
-                                .padding(horizontal = 12.dp)
-                                .padding(bottom = 6.dp).then(collapsingTopPadding),
-                        )
-                        AnimatedVisibility(
-                            visible = searchActive,
-                            enter = expandHorizontally() + fadeIn(),
-                            exit = shrinkHorizontally() + fadeOut(),
-                        ) {
-                            Text(
-                                text = stringResource(Res.string.cancel),
-                                fontWeight = FontWeight.Bold,
-                                color = COUITheme.colorScheme.primary,
-                                modifier = Modifier
-                                    .padding(start = 4.dp, end = 16.dp)
-                                    .padding(bottom = 6.dp).then(collapsingTopPadding)
-                                    .clickable(interactionSource = null, indication = null, onClick = cancelSearch),
-                            )
-                        }
-                    }
-                },
-            )
+                                .padding(bottom = 6.dp)
+                                .then(collapsingTopPadding),
+                        ) {}
+                    },
+                )
+            }
         },
     ) { innerPadding ->
         val backdropModifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier
         val contentPadding = PaddingValues(
-            start = 12.dp,
-            end = 12.dp,
+            start = PageHorizontalPadding,
+            end = PageHorizontalPadding,
             top = innerPadding.calculateTopPadding() + PageVerticalPadding,
             bottom = bottomPadding + PageVerticalPadding,
         )
-        Box(Modifier.fillMaxHeight()) {
-            Crossfade(
-                targetState = state.loading && state.results.isEmpty(),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .then(backdropModifier),
-                label = "search",
-            ) { fullScreenLoading ->
-                if (fullScreenLoading) {
-                    LoadingBox(Modifier.fillMaxSize().padding(contentPadding))
-                } else {
-                    SearchResultsList(
-                        state = state,
-                        listState = listState,
-                        downloadStates = downloadStates,
-                        contentPadding = contentPadding,
-                        scrollBehavior = scrollBehavior,
-                        viewModel = viewModel,
-                        onSearchHistory = { item ->
-                            viewModel.searchWith(item)
-                            dismissSearchInput()
-                        },
-                        onOpenDetail = onOpenDetail,
-                    )
+        val scrollPadding = PaddingValues(
+            top = innerPadding.calculateTopPadding(),
+            bottom = bottomPadding,
+        )
+        CompositionLocalProvider(
+            LocalPageBackdrop provides backdrop,
+            LocalPopupMaterialBlur provides popupBlur,
+        ) {
+            Box(Modifier.fillMaxHeight()) {
+                Crossfade(
+                    targetState = state.loading && state.results.isEmpty(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(backdropModifier),
+                    label = "search",
+                ) { fullScreenLoading ->
+                    if (fullScreenLoading) {
+                        LoadingBox(Modifier.fillMaxSize().padding(contentPadding))
+                    } else {
+                        SearchResultsList(
+                            state = state,
+                            listState = listState,
+                            downloadStates = downloadStates,
+                            contentPadding = contentPadding,
+                            scrollPadding = scrollPadding,
+                            scrollBehavior = scrollBehavior,
+                            viewModel = viewModel,
+                            onSearchHistory = { item ->
+                                viewModel.searchWith(item)
+                                dismissSearchInput()
+                            },
+                            onOpenDetail = onOpenDetail,
+                        )
+                    }
                 }
             }
         }
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 /** 顶部留白按 [fraction] 从 [max] 收到 0，在布局阶段求值，组合不订阅折叠进度。 */
 private fun Modifier.collapsingTopPadding(max: Dp, fraction: () -> Float): Modifier = layout { measurable, constraints ->
     val extra = (max.toPx() * (1f - fraction())).roundToInt().coerceAtLeast(0)
@@ -301,6 +299,7 @@ private fun SearchResultsList(
     listState: LazyListState,
     downloadStates: State<Map<String, DownloadState>>,
     contentPadding: PaddingValues,
+    scrollPadding: PaddingValues,
     scrollBehavior: ScrollBehavior,
     viewModel: SearchViewModel,
     onSearchHistory: (String) -> Unit,
@@ -311,111 +310,57 @@ private fun SearchResultsList(
     val openText = stringResource(Res.string.open)
     val reserveText = stringResource(Res.string.reserve)
     val noResults = stringResource(Res.string.no_results)
-    LazyColumn(
-        state = listState,
-        modifier = Modifier
-            .fillMaxSize()
-            .scrollEndHaptic()
-            .overScrollVertical()
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = contentPadding,
-        flingBehavior = rememberCOUIFlingBehavior(),
-    ) {
-        // Compact spinner only for a re-search (results present) — a fresh search uses the centered
-        // full-screen one; the gate also prevents a stray spinner mid-Crossfade (loading true, no results).
-        if (state.loading && state.results.isNotEmpty()) item(key = "loading") { LoadingBox() }
-        if (state.errorMessage.isNotEmpty()) {
-            item(key = "error") {
-                Text(
-                    state.errorMessage,
-                    color = COUITheme.colorScheme.error,
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                )
-            }
-        } else if (state.showNoResults) {
-            item(key = "empty") {
-                Text(
-                    noResults,
-                    color = COUITheme.colorScheme.labelSecondaryVariant,
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                )
-            }
-        }
-
-        if (state.results.isEmpty() && state.keyword.isBlank() && state.history.isNotEmpty()) {
-            item(key = "history") {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            stringResource(Res.string.search_history),
-                            style = COUITheme.textStyles.headlineS,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = stringResource(Res.string.clear_history),
-                            style = COUITheme.textStyles.bodyM,
-                            color = COUITheme.colorScheme.primary,
-                            modifier = Modifier.clickable(
-                                interactionSource = null,
-                                indication = null,
-                                onClick = viewModel::clearHistory,
-                            ),
-                        )
-                    }
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        state.history.forEach { item ->
-                            val selected = state.selectedHistory == item
-                            Box(
-                                modifier = Modifier
-                                    .squircleSurface(
-                                        color = COUITheme.colorScheme.cardBackground,
-                                        cornerRadius = 14.dp,
-                                    )
-                                    .combinedClickable(
-                                        onClick = { onSearchHistory(item) },
-                                        onLongClick = { viewModel.selectHistory(item) },
-                                    ),
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(item, style = COUITheme.textStyles.bodyXL)
-                                    AnimatedVisibility(
-                                        visible = selected,
-                                        enter = expandHorizontally(expandFrom = Alignment.Start) + fadeIn(),
-                                        exit = shrinkHorizontally(shrinkTowards = Alignment.Start) + fadeOut(),
-                                    ) {
-                                        Icon(
-                                            imageVector = COUIIcons.Close,
-                                            contentDescription = null,
-                                            tint = COUITheme.colorScheme.labelSecondaryVariant,
-                                            modifier = Modifier
-                                                .clickable(
-                                                    interactionSource = null,
-                                                    indication = null,
-                                                    onClick = { viewModel.removeHistory(item) },
-                                                )
-                                                .padding(start = 8.dp)
-                                                .size(13.dp),
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .scrollEndHaptic()
+                .overScrollVertical()
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = contentPadding,
+            flingBehavior = rememberCOUIFlingBehavior(),
+        ) {
+            // Compact spinner only for a re-search (results present) — a fresh search uses the centered
+            // full-screen one; the gate also prevents a stray spinner mid-Crossfade (loading true, no results).
+            if (state.loading && state.results.isNotEmpty()) item(key = "loading") { LoadingBox() }
+            if (state.errorMessage.isNotEmpty()) {
+                item(key = "error") {
+                    MarketEmptyState(
+                        title = state.errorMessage,
+                        modifier = if (state.results.isEmpty()) {
+                            Modifier.fillParentMaxHeight(0.75f)
+                        } else {
+                            Modifier.fillMaxWidth().padding(vertical = 16.dp)
+                        },
+                    )
+                }
+            } else if (state.showNoResults) {
+                item(key = "empty") {
+                    MarketEmptyState(
+                        title = noResults,
+                        modifier = Modifier.fillParentMaxHeight(0.75f),
+                    )
                 }
             }
-        }
+
+            if (state.results.isEmpty() && state.keyword.isBlank() && state.history.isNotEmpty()) {
+                item(key = "history") {
+                    SearchHistory(
+                        title = stringResource(Res.string.search_history),
+                        items = state.history,
+                        onItemClick = onSearchHistory,
+                        onClear = viewModel::clearHistory,
+                        maxLinesFolded = 2,
+                        clearContentDescription = stringResource(Res.string.clear_history),
+                        insideMargin = PaddingValues(
+                            top = SearchHistoryDefaults.TopPadding,
+                            bottom = SearchHistoryDefaults.BottomPadding,
+                        ),
+                    )
+                }
+            }
 
         items(state.results, key = { it.app.packageName }) { item ->
             val app = item.app
@@ -444,8 +389,13 @@ private fun SearchResultsList(
             )
         }
 
-        if (state.loadingMore) {
-            item(key = "loadmore") { LoadingBox() }
+            if (state.loadingMore) {
+                item(key = "loadmore") { LoadingBox() }
+            }
         }
+        CouiVerticalScrollBar(
+            listState = listState,
+            trackPadding = scrollPadding,
+        )
     }
 }

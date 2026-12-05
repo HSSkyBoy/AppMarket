@@ -67,8 +67,10 @@ import top.app.market.resources.view
 import top.app.market.ui.component.AppAsyncImage
 import top.app.market.ui.component.AppButton
 import top.app.market.ui.component.AppIcon
+import top.app.market.ui.component.CouiVerticalScrollBar
 import top.app.market.ui.component.HidingMainTabScaffold
 import top.app.market.ui.component.LoadingBox
+import top.app.market.ui.component.PageHorizontalPadding
 import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.ui.theme.LocalEnableFloatingBottomBar
 import top.app.market.ui.util.appDisplayName
@@ -89,7 +91,7 @@ import io.github.suqi8.coui.kmp.utils.rememberCOUIFlingBehavior
 import io.github.suqi8.coui.kmp.utils.scrollEndHaptic
 import kotlin.math.ceil
 
-private val PaperCardRadius = 16.dp
+private val PaperCardRadius = CardDefaults.CornerRadius
 private val TodayGridMinCellWidth = 320.dp
 
 @Composable
@@ -158,84 +160,90 @@ fun TodayTab(
                 )
                 return@Crossfade
             }
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(TodayGridMinCellWidth),
-                state = listState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .scrollEndHaptic()
-                    .overScrollVertical()
-                    .nestedScroll(scrollBehavior.nestedScrollConnection),
-                contentPadding = PaddingValues(
-                    start = 12.dp,
-                    end = 12.dp,
-                    top = topPadding + PageVerticalPadding,
-                    bottom = bottomPadding + PageVerticalPadding,
-                ),
-                horizontalArrangement = Arrangement.spacedBy(20.dp),
-                flingBehavior = rememberCOUIFlingBehavior(),
-            ) {
-                if (showUpdatesCard) {
-                    item(
-                        key = "updates",
-                        span = { GridItemSpan(maxLineSpan) },
-                    ) {
-                        var pendingCardVisible by remember { mutableStateOf(false) }
-                        LaunchedEffect(Unit) { pendingCardVisible = true }
-                        AnimatedVisibility(
-                            visible = pendingCardVisible,
-                            enter = fadeIn(tween(220)) +
-                                    expandVertically(tween(300), expandFrom = Alignment.Top),
+            Box(modifier = Modifier.fillMaxSize()) {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(TodayGridMinCellWidth),
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .scrollEndHaptic()
+                        .overScrollVertical()
+                        .nestedScroll(scrollBehavior.nestedScrollConnection),
+                    contentPadding = PaddingValues(
+                        start = PageHorizontalPadding,
+                        end = PageHorizontalPadding,
+                        top = topPadding + PageVerticalPadding,
+                        bottom = bottomPadding + PageVerticalPadding,
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    flingBehavior = rememberCOUIFlingBehavior(),
+                ) {
+                    if (showUpdatesCard) {
+                        item(
+                            key = "updates",
+                            span = { GridItemSpan(maxLineSpan) },
                         ) {
-                            PendingUpdatesCard(
-                                updates = pendingUpdates,
-                                onClick = onClickViewUpdates,
-                                modifier = Modifier.padding(bottom = 20.dp),
+                            var pendingCardVisible by remember { mutableStateOf(false) }
+                            LaunchedEffect(Unit) { pendingCardVisible = true }
+                            AnimatedVisibility(
+                                visible = pendingCardVisible,
+                                enter = fadeIn(tween(220)) +
+                                        expandVertically(tween(300), expandFrom = Alignment.Top),
+                            ) {
+                                PendingUpdatesCard(
+                                    updates = pendingUpdates,
+                                    onClick = onClickViewUpdates,
+                                    modifier = Modifier.padding(bottom = 20.dp),
+                                )
+                            }
+                        }
+                    }
+                    items(state.feed.items, key = { "feed-${it.rId.ifBlank { it.articleLink }}" }) { item ->
+                        FeaturedArticleCard(
+                            item = item,
+                            fullCoverOverlay = state.source.capabilities.todayFullCoverOverlay,
+                            modifier = Modifier
+                                .animateItem(placementSpec = null)
+                                .padding(bottom = 20.dp),
+                        ) {
+                            openArticle(item, onClickArticle)
+                        }
+                    }
+                    if (state.feedLoading || state.feedLoadingMore) {
+                        item(
+                            key = "feed-loading",
+                            span = { GridItemSpan(maxLineSpan) },
+                        ) {
+                            Box(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                InfiniteProgressIndicator(size = 24.dp)
+                            }
+                        }
+                    }
+                    if (state.feedError.isNotBlank()) {
+                        item(
+                            key = "feed-error",
+                            span = { GridItemSpan(maxLineSpan) },
+                        ) {
+                            Text(
+                                text = state.feedError,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable(onClick = viewModel::retryFeed)
+                                    .padding(16.dp),
+                                color = COUITheme.colorScheme.labelSecondaryVariant,
+                                style = COUITheme.textStyles.bodyM.copy(lineHeight = 18.sp),
+                                textAlign = TextAlign.Center,
                             )
                         }
                     }
                 }
-                items(state.feed.items, key = { "feed-${it.rId.ifBlank { it.articleLink }}" }) { item ->
-                    FeaturedArticleCard(
-                        item = item,
-                        fullCoverOverlay = state.source.capabilities.todayFullCoverOverlay,
-                        modifier = Modifier
-                            .animateItem(placementSpec = null)
-                            .padding(bottom = 20.dp),
-                    ) {
-                        openArticle(item, onClickArticle)
-                    }
-                }
-                if (state.feedLoading || state.feedLoadingMore) {
-                    item(
-                        key = "feed-loading",
-                        span = { GridItemSpan(maxLineSpan) },
-                    ) {
-                        Box(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            InfiniteProgressIndicator(size = 24.dp)
-                        }
-                    }
-                }
-                if (state.feedError.isNotBlank()) {
-                    item(
-                        key = "feed-error",
-                        span = { GridItemSpan(maxLineSpan) },
-                    ) {
-                        Text(
-                            text = state.feedError,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(onClick = viewModel::retryFeed)
-                                .padding(16.dp),
-                            color = COUITheme.colorScheme.labelSecondaryVariant,
-                            style = COUITheme.textStyles.bodyM.copy(lineHeight = 18.sp),
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                }
+                CouiVerticalScrollBar(
+                    gridState = listState,
+                    trackPadding = PaddingValues(top = topPadding, bottom = bottomPadding),
+                )
             }
         }
     }
@@ -294,7 +302,6 @@ private fun PendingUpdatesCard(
                     AppButton(
                         text = stringResource(Res.string.view),
                         onClick = onClick,
-                        cornerRadius = 100.dp,
                         minHeight = 34.dp,
                         insideMargin = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
                         colors = ButtonDefaults.buttonColorsPrimary(),

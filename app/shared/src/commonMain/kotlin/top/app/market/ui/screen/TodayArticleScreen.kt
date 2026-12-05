@@ -51,7 +51,9 @@ import top.app.market.ui.component.AppAsyncImage
 import top.app.market.ui.component.AppButton
 import top.app.market.ui.component.AppIcon
 import top.app.market.ui.component.CollapsibleMarketScaffold
+import top.app.market.ui.component.CouiVerticalScrollBar
 import top.app.market.ui.component.LoadingBox
+import top.app.market.ui.component.MarketEmptyState
 import top.app.market.ui.component.RelatedAppsList
 import top.app.market.ui.util.allowColorSampling
 import top.app.market.ui.util.appDisplayName
@@ -252,8 +254,9 @@ private fun ArticleLoadingState(safePadding: PaddingValues) {
 @Composable
 private fun ArticleErrorState(message: String, safePadding: PaddingValues) {
     val layoutDirection = LocalLayoutDirection.current
-    Box(
-        Modifier
+    MarketEmptyState(
+        title = message,
+        modifier = Modifier
             .fillMaxSize()
             .padding(
                 start = safePadding.calculateStartPadding(layoutDirection),
@@ -261,14 +264,7 @@ private fun ArticleErrorState(message: String, safePadding: PaddingValues) {
                 end = safePadding.calculateEndPadding(layoutDirection),
                 bottom = safePadding.calculateBottomPadding(),
             ),
-    ) {
-        Text(
-            text = message,
-            color = COUITheme.colorScheme.labelSecondaryVariant,
-            style = COUITheme.textStyles.bodyXL,
-            modifier = Modifier.align(Alignment.Center).padding(24.dp),
-        )
-    }
+    )
 }
 
 @Composable
@@ -281,39 +277,48 @@ private fun ArticleContent(
 ) {
     val layoutDirection = LocalLayoutDirection.current
 
-    LazyColumn(
-        state = lazyListState,
-        modifier = Modifier
-            .fillMaxSize()
-            .background(COUITheme.colorScheme.backgroundElevated)
-            .scrollEndHaptic()
-            .overScrollVertical()
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
-        flingBehavior = rememberCOUIFlingBehavior(),
-        contentPadding = PaddingValues(
-            start = safePadding.calculateStartPadding(layoutDirection),
-            top = safePadding.calculateTopPadding(),
-            end = safePadding.calculateEndPadding(layoutDirection),
-            bottom = safePadding.calculateBottomPadding(),
-        ),
-    ) {
-        itemsIndexed(bodyBlocks, key = { index, _ -> index }) { index, block ->
-            ArticleBlockContent(
-                block = block,
-                onOpenApp = onOpenApp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp)
-                    .padding(
-                        top = when {
-                            index == 0 -> 24.dp
-                            block is ArticleBlock.Heading -> 32.dp
-                            else -> 16.dp
-                        },
-                        bottom = if (index == bodyBlocks.lastIndex) 24.dp else 0.dp,
-                    ),
-            )
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = lazyListState,
+            modifier = Modifier
+                .fillMaxSize()
+                .background(COUITheme.colorScheme.backgroundElevated)
+                .scrollEndHaptic()
+                .overScrollVertical()
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
+            flingBehavior = rememberCOUIFlingBehavior(),
+            contentPadding = PaddingValues(
+                start = safePadding.calculateStartPadding(layoutDirection),
+                top = safePadding.calculateTopPadding(),
+                end = safePadding.calculateEndPadding(layoutDirection),
+                bottom = safePadding.calculateBottomPadding(),
+            ),
+        ) {
+            itemsIndexed(bodyBlocks, key = { index, _ -> index }) { index, block ->
+                ArticleBlockContent(
+                    block = block,
+                    onOpenApp = onOpenApp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp)
+                        .padding(
+                            top = when {
+                                index == 0 -> 24.dp
+                                block is ArticleBlock.Heading -> 32.dp
+                                else -> 16.dp
+                            },
+                            bottom = if (index == bodyBlocks.lastIndex) 24.dp else 0.dp,
+                        ),
+                )
+            }
         }
+        CouiVerticalScrollBar(
+            listState = lazyListState,
+            trackPadding = PaddingValues(
+                top = safePadding.calculateTopPadding(),
+                bottom = safePadding.calculateBottomPadding(),
+            ),
+        )
     }
 }
 
@@ -679,7 +684,6 @@ private fun ArticleInstallButton(
         text = installActionText(),
         onClick = onClick,
         colors = colors,
-        cornerRadius = 100.dp,
         minWidth = 0.dp,
         minHeight = 0.dp,
         insideMargin = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
