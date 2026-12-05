@@ -451,7 +451,7 @@ private fun AboutContent(
                                     Triple("kotlinx.serialization", "github.com/Kotlin/kotlinx.serialization", "https://github.com/Kotlin/kotlinx.serialization"),
                                     Triple("ktor", "github.com/ktorio/ktor", "https://github.com/ktorio/ktor"),
                                     Triple("COUI", "github.com/suqi8/coui", "https://github.com/suqi8/coui"),
-                                    Triple("Shizuku", "github.com/RikkaApps/Shizuku", "https://github.com/RikkaApps/Shizuku"),
+                                    Triple("Shizuku", "github.com/HSSkyBoy/Shizuku", "https://github.com/HSSkyBoy/Shizuku"),
                                 )
                             }
                             CardListGroup {
