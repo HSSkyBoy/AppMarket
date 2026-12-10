@@ -97,6 +97,9 @@ private val TodayGridMinCellWidth = 320.dp
 /** 中等宽度下切换为两列的网格可用宽度（已扣除页面水平边距）。 */
 private val TodayGridTwoColumnMinWidth = 400.dp
 
+/** 卡片宽度低于该值（今日页两列布局）时，卡内文案改用更紧凑的字号与内距。 */
+private val TodayCardCompactMaxWidth = 300.dp
+
 /** 超过该可用宽度后交回 [GridCells.Adaptive]，保持平板 / 桌面原有的自适应列数。 */
 private val TodayGridAdaptiveMinWidth = 960.dp
 
@@ -529,48 +532,56 @@ private fun FeaturedArticleCard(
         ),
         onClick = onClick,
     ) {
-        // 小米今日整卡覆盖：两行文案与应用行都叠加在封面上；其余来源保持两行文案覆盖 + 应用行附加
-        if (fullCoverOverlay && hasCover) {
-            Box(coverSizeModifier) {
-                FeaturedCoverImage(
-                    item = item,
-                    modifier = Modifier.fillMaxSize(),
-                    onGradientColor = { gradientColor = it },
-                    onCoverSize = { width, height -> coverRatio = width.toFloat() / height },
-                )
-                if (item.showCoverText) {
-                    CoverScrim(gradientColor)
-                    Column(Modifier.fillMaxWidth().align(Alignment.BottomStart)) {
-                        EditorialFeatureContent(item)
-                        if (app != null) AppFeatureContent(app)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val compact = maxWidth < TodayCardCompactMaxWidth
+            // 小米今日整卡覆盖：两行文案与应用行都叠加在封面上；其余来源保持两行文案覆盖 + 应用行附加
+            if (fullCoverOverlay && hasCover) {
+                Box(coverSizeModifier) {
+                    FeaturedCoverImage(
+                        item = item,
+                        modifier = Modifier.fillMaxSize(),
+                        onGradientColor = { gradientColor = it },
+                        onCoverSize = { width, height -> coverRatio = width.toFloat() / height },
+                    )
+                    if (item.showCoverText) {
+                        CoverScrim(gradientColor)
+                        Column(Modifier.fillMaxWidth().align(Alignment.BottomStart)) {
+                            EditorialFeatureContent(item, compact = compact)
+                            if (app != null) AppFeatureContent(app, compact = compact)
+                        }
+                    } else if (app != null) {
+                        AppFeatureContent(app, appBarColor = gradientColor, compact = compact)
                     }
-                } else if (app != null) {
-                    AppFeatureContent(app, appBarColor = gradientColor)
                 }
-            }
-        } else {
-            Column(Modifier.fillMaxWidth()) {
-                if (hasCover) {
-                    Box(coverSizeModifier) {
-                        FeaturedCoverImage(
-                            item = item,
-                            modifier = Modifier.fillMaxSize(),
-                            onGradientColor = { gradientColor = it },
-                            onCoverSize = { width, height -> coverRatio = width.toFloat() / height },
-                        )
-                        if (item.showCoverText) {
-                            CoverScrim(gradientColor)
-                            EditorialFeatureContent(item, Modifier.align(Alignment.BottomStart))
+            } else {
+                Column(Modifier.fillMaxWidth()) {
+                    if (hasCover) {
+                        Box(coverSizeModifier) {
+                            FeaturedCoverImage(
+                                item = item,
+                                modifier = Modifier.fillMaxSize(),
+                                onGradientColor = { gradientColor = it },
+                                onCoverSize = { width, height -> coverRatio = width.toFloat() / height },
+                            )
+                            if (item.showCoverText) {
+                                CoverScrim(gradientColor)
+                                EditorialFeatureContent(
+                                    item = item,
+                                    modifier = Modifier.align(Alignment.BottomStart),
+                                    compact = compact,
+                                )
+                            }
                         }
                     }
-                }
-                if (app != null) {
-                    AppFeatureContent(
-                        app = app,
-                        appBarColor = gradientColor.takeUnless { hasCover && item.showCoverText },
-                    )
-                } else if (item.showCoverText) {
-                    EditorialFeatureContent(item)
+                    if (app != null) {
+                        AppFeatureContent(
+                            app = app,
+                            appBarColor = gradientColor.takeUnless { hasCover && item.showCoverText },
+                            compact = compact,
+                        )
+                    } else if (item.showCoverText) {
+                        EditorialFeatureContent(item, compact = compact)
+                    }
                 }
             }
         }
@@ -622,18 +633,19 @@ private fun CoverScrim(color: Color) {
 private fun EditorialFeatureContent(
     item: TodayFeaturedItem,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     val label = item.awardName.ifBlank { stringResource(Res.string.golden_award) }
     val appName = (item.app ?: item.apps.singleOrNull())?.displayName
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(16.dp),
+            .padding(if (compact) 12.dp else 16.dp),
     ) {
         if (item.showTitleLabel) {
-            FeatureLabel(todayAwardLabel(label, item.title, appName))
+            FeatureLabel(todayAwardLabel(label, item.title, appName), compact = compact)
         }
-        FeatureTitle(item.summary.ifBlank { item.title })
+        FeatureTitle(item.summary.ifBlank { item.title }, compact = compact)
     }
 }
 
@@ -642,42 +654,54 @@ private fun EditorialFeatureContent(
 private fun AppFeatureContent(
     app: MarketAppInfo,
     appBarColor: Color? = null,
+    compact: Boolean = false,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(appBarColor ?: COUITheme.colorScheme.labelPrimary.copy(alpha = 0.10f))
-            .padding(16.dp),
+            .padding(if (compact) 12.dp else 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AppIcon(
             url = app.icon,
             contentDescription = appDisplayName(app.displayName, app.source),
-            size = 48.dp,
+            size = if (compact) 40.dp else 48.dp,
         )
         Column(Modifier.weight(1f)) {
             Text(
                 text = appDisplayName(app.displayName, app.source),
                 color = COUITheme.colorScheme.onPrimary,
-                style = COUITheme.textStyles.headlineXS.copy(
-                    fontWeight = FontWeight.Medium,
-                    lineHeight = 22.sp,
-                ),
+                style = if (compact) {
+                    COUITheme.textStyles.bodyL.copy(
+                        fontWeight = FontWeight.Medium,
+                        lineHeight = 19.sp,
+                    )
+                } else {
+                    COUITheme.textStyles.headlineXS.copy(
+                        fontWeight = FontWeight.Medium,
+                        lineHeight = 22.sp,
+                    )
+                },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            FeatureSummary(app.todayAppSummary())
+            FeatureSummary(app.todayAppSummary(), compact = compact)
         }
     }
 }
 
 @Composable
-private fun FeatureLabel(text: String) {
+private fun FeatureLabel(text: String, compact: Boolean = false) {
     Text(
         text = text,
         color = COUITheme.colorScheme.onPrimary.copy(alpha = 0.6f),
-        style = COUITheme.textStyles.bodyM.copy(lineHeight = 16.sp),
+        style = if (compact) {
+            COUITheme.textStyles.bodyS.copy(lineHeight = 16.sp)
+        } else {
+            COUITheme.textStyles.bodyM.copy(lineHeight = 16.sp)
+        },
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.graphicsLayer {
@@ -687,22 +711,30 @@ private fun FeatureLabel(text: String) {
 }
 
 @Composable
-private fun FeatureTitle(text: String) {
+private fun FeatureTitle(text: String, compact: Boolean = false) {
     Text(
         text = text,
         color = COUITheme.colorScheme.onPrimary,
-        style = COUITheme.textStyles.headlineM.copy(lineHeight = 24.sp),
+        style = if (compact) {
+            COUITheme.textStyles.headlineXS.copy(lineHeight = 20.sp)
+        } else {
+            COUITheme.textStyles.headlineM.copy(lineHeight = 24.sp)
+        },
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
 }
 
 @Composable
-private fun FeatureSummary(text: String) {
+private fun FeatureSummary(text: String, compact: Boolean = false) {
     Text(
         text = text,
         color = COUITheme.colorScheme.onPrimary.copy(alpha = 0.4f),
-        style = COUITheme.textStyles.bodyM.copy(lineHeight = 18.sp),
+        style = if (compact) {
+            COUITheme.textStyles.bodyS.copy(lineHeight = 16.sp)
+        } else {
+            COUITheme.textStyles.bodyM.copy(lineHeight = 18.sp)
+        },
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.graphicsLayer {
