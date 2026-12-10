@@ -94,6 +94,26 @@ import kotlin.math.ceil
 private val PaperCardRadius = CardDefaults.CornerRadius
 private val TodayGridMinCellWidth = 320.dp
 
+/** 中等宽度下切换为两列的网格可用宽度（已扣除页面水平边距）。 */
+private val TodayGridTwoColumnMinWidth = 400.dp
+
+/** 超过该可用宽度后交回 [GridCells.Adaptive]，保持平板 / 桌面原有的自适应列数。 */
+private val TodayGridAdaptiveMinWidth = 960.dp
+
+/**
+ * 今日页卡片网格的列数策略。
+ *
+ * 折叠屏展开后窗口宽度已经越过 `rememberIsWideScreen()` 的 600dp 宽屏阈值，页面因此切到侧边
+ * 导航栏布局，但导航栏会吃掉一截宽度，真正的网格区往往只剩 450dp～600dp，
+ * `GridCells.Adaptive(320.dp)` 在这段宽度里只能排出一列。这里改为按实际可用宽度显式定列：
+ * 中等宽度两列，够宽时再交回 `Adaptive` 保持平板三列及更宽屏幕的自适应表现，手机竖屏仍为单列。
+ */
+internal fun todayGridColumns(availableWidth: Dp): GridCells = when {
+    availableWidth >= TodayGridAdaptiveMinWidth -> GridCells.Adaptive(TodayGridMinCellWidth)
+    availableWidth >= TodayGridTwoColumnMinWidth -> GridCells.Fixed(2)
+    else -> GridCells.Fixed(1)
+}
+
 @Composable
 fun TodayTab(
     viewModel: TodayViewModel,
@@ -160,9 +180,12 @@ fun TodayTab(
                 )
                 return@Crossfade
             }
-            Box(modifier = Modifier.fillMaxSize()) {
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val gridColumns = todayGridColumns(
+                    (maxWidth - PageHorizontalPadding * 2).coerceAtLeast(0.dp),
+                )
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(TodayGridMinCellWidth),
+                    columns = gridColumns,
                     state = listState,
                     modifier = Modifier
                         .fillMaxSize()
