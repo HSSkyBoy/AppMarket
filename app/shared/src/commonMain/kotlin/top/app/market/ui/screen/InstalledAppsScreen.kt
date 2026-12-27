@@ -71,7 +71,7 @@ import top.app.market.ui.component.MarketScaffold
 import top.app.market.ui.component.PageHorizontalPadding
 import top.app.market.ui.component.PageVerticalPadding
 import top.app.market.viewmodel.InstalledAppsViewModel
-import io.github.suqi8.coui.kmp.basic.Card
+import top.app.market.ui.component.liquid.GlassCard as Card
 import io.github.suqi8.coui.kmp.basic.CardListGroup
 import io.github.suqi8.coui.kmp.basic.DropdownImpl
 import io.github.suqi8.coui.kmp.basic.Icon

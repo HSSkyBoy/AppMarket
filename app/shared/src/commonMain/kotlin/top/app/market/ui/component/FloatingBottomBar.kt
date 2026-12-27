@@ -114,6 +114,9 @@ private val indicatorSpecular = Highlight(
     ),
 )
 
+/** 0.75 强度对应原来的固定参数（scale = 1）。 */
+private fun glassStrengthScale(strength: Float): Float = 0.5f + (2f / 3f) * strength.coerceIn(0f, 1f)
+
 private const val LIGHT_REF_X = 0.5f
 private const val LIGHT_REF_Y = 0.7f
 private const val GRAVITY_DIR_THRESHOLD_SQ = 0.01f
@@ -209,6 +212,7 @@ fun FloatingBottomBar(
     tabsCount: Int,
     modifier: Modifier = Modifier,
     isBlurEnabled: Boolean = true,
+    glassStrength: Float = 0.75f,
     content: @Composable RowScope.() -> Unit,
 ) {
     // 分頁數變動時整體重建：DampedDragAnimation.modifier 的 pointerInput(Unit) 不會隨新實例重啟，
@@ -221,6 +225,7 @@ fun FloatingBottomBar(
             tabsCount = tabsCount,
             modifier = modifier,
             isBlurEnabled = isBlurEnabled,
+            glassStrength = glassStrength,
             content = content,
         )
     }
@@ -234,6 +239,7 @@ private fun FloatingBottomBarImpl(
     tabsCount: Int,
     modifier: Modifier,
     isBlurEnabled: Boolean,
+    glassStrength: Float,
     content: @Composable RowScope.() -> Unit,
 ) {
     val isDark = COUITheme.colorScheme.isDark
@@ -356,10 +362,15 @@ private fun FloatingBottomBarImpl(
                             backdrop = backdrop,
                             shape = { pillShape },
                             effects = {
+                                val s = glassStrengthScale(glassStrength)
                                 padding = maxOf(padding, 40.dp.toPx())
                                 vibrancy()
-                                blur(4.dp.toPx(), 4.dp.toPx())
-                                lens(refractionHeight = 24.dp.toPx(), refractionAmount = 24.dp.toPx())
+                                blur(4.dp.toPx() * s, 4.dp.toPx() * s)
+                                lens(
+                                    refractionHeight = 24.dp.toPx() * s,
+                                    refractionAmount = 24.dp.toPx() * s,
+                                    chromaticAberration = 0.35f * s,
+                                )
                             },
                             highlight = { baseHighlight.value.copy(alpha = 0.75f) },
                             layerBlock = {
@@ -404,9 +415,14 @@ private fun FloatingBottomBarImpl(
                             backdrop = backdrop,
                             shape = { pillShape },
                             effects = {
+                                val s = glassStrengthScale(glassStrength)
                                 vibrancy()
-                                blur(4.dp.toPx(), 4.dp.toPx())
-                                lens(refractionHeight = 24.dp.toPx(), refractionAmount = 24.dp.toPx())
+                                blur(4.dp.toPx() * s, 4.dp.toPx() * s)
+                                lens(
+                                    refractionHeight = 24.dp.toPx() * s,
+                                    refractionAmount = 24.dp.toPx() * s,
+                                    chromaticAberration = 0.35f * s,
+                                )
                             },
                             onDrawSurface = { drawRect(containerColor) },
                         )
@@ -434,11 +450,12 @@ private fun FloatingBottomBarImpl(
                             shape = { pillShape },
                             effects = {
                                 val progress = dampedDragAnimation.pressProgress
+                                val s = glassStrengthScale(glassStrength)
                                 lens(
-                                    refractionHeight = 10.dp.toPx() * progress,
-                                    refractionAmount = 14.dp.toPx() * progress,
+                                    refractionHeight = 10.dp.toPx() * progress * s,
+                                    refractionAmount = 14.dp.toPx() * progress * s,
                                     depthEffect = true,
-                                    chromaticAberration = 0.5f,
+                                    chromaticAberration = 0.5f * s,
                                 )
                             },
                             highlight = { pillHighlight.value.copy(alpha = dampedDragAnimation.pressProgress) },

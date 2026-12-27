@@ -59,3 +59,15 @@ enum class ThemeColorSpec(val key: String) {
         }
     }
 }
+
+/** 液态玻璃（Liquid Glass）模式下玻璃折射的装饰背景预设。 */
+enum class LiquidGlassBackground(val key: String) {
+    AURORA("aurora"),
+    OCEAN("ocean"),
+    SUNSET("sunset"),
+    MIDNIGHT("midnight");
+
+    companion object {
+        fun fromKey(key: String?): LiquidGlassBackground = entries.firstOrNull { it.key == key } ?: AURORA
+    }
+}

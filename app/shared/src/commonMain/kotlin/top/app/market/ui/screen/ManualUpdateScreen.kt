@@ -51,7 +51,7 @@ import top.app.market.ui.util.formatSize
 import top.app.market.viewmodel.ManualUpdateViewModel
 import org.jetbrains.compose.resources.stringResource
 import io.github.suqi8.coui.kmp.basic.ButtonDefaults
-import io.github.suqi8.coui.kmp.basic.Card
+import top.app.market.ui.component.liquid.GlassCard as Card
 import io.github.suqi8.coui.kmp.basic.LoadingButton
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.TextField

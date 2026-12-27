@@ -70,7 +70,7 @@ import top.app.market.ui.util.formatSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
-import io.github.suqi8.coui.kmp.basic.Card
+import top.app.market.ui.component.liquid.GlassCard as Card
 import io.github.suqi8.coui.kmp.basic.CardColors
 import io.github.suqi8.coui.kmp.basic.CardDefaults
 import io.github.suqi8.coui.kmp.basic.DividerDefaults

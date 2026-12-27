@@ -391,4 +391,13 @@
     <string name="copy_package_name">Copy package name</string>
     <string name="package_name_copied">Package name copied</string>
     <string name="uninstall">Uninstall</string>
+    <string name="theme_liquid_glass">Liquid Glass</string>
+    <string name="theme_liquid_glass_summary">Apply liquid glass to the bottom bar, pop-up panels and all cards</string>
+    <string name="theme_liquid_glass_background">Glass background</string>
+    <string name="theme_liquid_glass_strength">Glass strength</string>
+    <string name="theme_liquid_glass_strength_summary">Adjust blur, refraction and color dispersion</string>
+    <string name="theme_liquid_glass_bg_aurora">Aurora</string>
+    <string name="theme_liquid_glass_bg_ocean">Ocean</string>
+    <string name="theme_liquid_glass_bg_sunset">Sunset</string>
+    <string name="theme_liquid_glass_bg_midnight">Midnight</string>
 </resources>

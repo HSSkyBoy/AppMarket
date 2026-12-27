@@ -20,4 +20,7 @@ object ThemePreferenceKeys {
     val PaletteStyle = StringPreferenceKey(NS, "palette_style")
     val ColorSpec = StringPreferenceKey(NS, "color_spec")
     val AmoledDark = BooleanPreferenceKey(NS, "amoled_dark")
+    val EnableLiquidGlass = BooleanPreferenceKey(NS, "enable_liquid_glass")
+    val LiquidGlassStrength = StringPreferenceKey(NS, "liquid_glass_strength")
+    val LiquidGlassBackground = StringPreferenceKey(NS, "liquid_glass_background")
 }

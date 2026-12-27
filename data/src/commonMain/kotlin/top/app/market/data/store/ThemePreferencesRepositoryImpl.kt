@@ -8,6 +8,7 @@ import top.app.market.domain.model.theme.ThemeColorMode
 import top.app.market.domain.model.theme.ThemeColorSource
 import top.app.market.domain.model.theme.ThemeColorSpec
 import top.app.market.domain.model.theme.ThemePaletteStyle
+import top.app.market.domain.model.theme.LiquidGlassBackground
 import top.app.market.domain.repository.ThemePreferencesRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -55,6 +56,12 @@ internal class ThemePreferencesRepositoryImpl(
     override val colorSpec: StateFlow<ThemeColorSpec> = _colorSpec.asStateFlow()
     private val _amoledDark = MutableStateFlow(false)
     override val amoledDark: StateFlow<Boolean> = _amoledDark.asStateFlow()
+    private val _enableLiquidGlass = MutableStateFlow(false)
+    override val enableLiquidGlass: StateFlow<Boolean> = _enableLiquidGlass.asStateFlow()
+    private val _liquidGlassStrength = MutableStateFlow(DEFAULT_LIQUID_GLASS_STRENGTH)
+    override val liquidGlassStrength: StateFlow<Float> = _liquidGlassStrength.asStateFlow()
+    private val _liquidGlassBackground = MutableStateFlow(LiquidGlassBackground.AURORA)
+    override val liquidGlassBackground: StateFlow<LiquidGlassBackground> = _liquidGlassBackground.asStateFlow()
 
     init {
         val arrivals = listOf(
@@ -101,6 +108,15 @@ internal class ThemePreferencesRepositoryImpl(
             },
             observe("amoledDark", preferences.observe(ThemePreferenceKeys.AmoledDark)) {
                 _amoledDark.value = it
+            },
+            observe("enableLiquidGlass", preferences.observe(ThemePreferenceKeys.EnableLiquidGlass)) {
+                _enableLiquidGlass.value = it
+            },
+            observe("liquidGlassStrength", preferences.observe(ThemePreferenceKeys.LiquidGlassStrength)) {
+                _liquidGlassStrength.value = it?.toFloatOrNull()?.coerceIn(0f, 1f) ?: DEFAULT_LIQUID_GLASS_STRENGTH
+            },
+            observe("liquidGlassBackground", preferences.observe(ThemePreferenceKeys.LiquidGlassBackground)) {
+                _liquidGlassBackground.value = LiquidGlassBackground.fromKey(it)
             },
         )
         scope.launch {
@@ -183,7 +199,17 @@ internal class ThemePreferencesRepositoryImpl(
     override suspend fun setAmoledDark(value: Boolean) =
         preferences.put(ThemePreferenceKeys.AmoledDark, value)
 
+    override suspend fun setEnableLiquidGlass(value: Boolean) =
+        preferences.put(ThemePreferenceKeys.EnableLiquidGlass, value)
+
+    override suspend fun setLiquidGlassStrength(value: Float) =
+        preferences.put(ThemePreferenceKeys.LiquidGlassStrength, value.coerceIn(0f, 1f).toString())
+
+    override suspend fun setLiquidGlassBackground(value: LiquidGlassBackground) =
+        preferences.put(ThemePreferenceKeys.LiquidGlassBackground, value.key)
+
     private companion object {
+        const val DEFAULT_LIQUID_GLASS_STRENGTH = 0.65f
         val DEFAULT_TABS = setOf("today", "games", "apps", "updates", "search")
 
         fun parseTabs(raw: String?): Set<String> {

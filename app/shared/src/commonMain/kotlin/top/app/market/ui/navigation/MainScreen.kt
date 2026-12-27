@@ -60,6 +60,7 @@ import top.app.market.ui.component.FloatingBottomBar
 import top.app.market.ui.component.FloatingBottomBarItem
 import top.app.market.ui.component.blur.BlurredBar
 import top.app.market.ui.component.blur.rememberBlurBackdrop
+import top.app.market.ui.component.liquid.rememberCombinedBackdrop
 import top.app.market.domain.model.market.AppCategory
 import top.app.market.ui.screen.CategoryTab
 import top.app.market.ui.screen.SearchTab
@@ -68,7 +69,10 @@ import top.app.market.ui.screen.TodayTab
 import top.app.market.ui.screen.UpdatesTab
 import top.app.market.ui.theme.LocalEnableFloatingBottomBar
 import top.app.market.ui.theme.LocalEnableFloatingBottomBarBlur
+import top.app.market.ui.theme.LocalEnableLiquidGlass
 import top.app.market.ui.theme.LocalEnableNavigationBadge
+import top.app.market.ui.theme.LocalLiquidGlassBackdrop
+import top.app.market.ui.theme.LocalLiquidGlassStrength
 import top.app.market.ui.util.rememberIsWideScreen
 import top.app.market.viewmodel.InstallerSettingsViewModel
 import top.app.market.viewmodel.SearchViewModel
@@ -91,6 +95,7 @@ import io.github.suqi8.coui.kmp.basic.NavigationRailDisplayMode
 import io.github.suqi8.coui.kmp.basic.NavigationRailItem
 import io.github.suqi8.coui.kmp.basic.Scaffold
 import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.blur.isRuntimeShaderSupported
 import io.github.suqi8.coui.kmp.blur.layerBackdrop
 import io.github.suqi8.coui.kmp.blur.rememberLayerBackdrop
 import io.github.suqi8.coui.kmp.icon.COUIIcons
@@ -123,6 +128,10 @@ fun MainPage(
     val preferencesInitialized by themePreferences.initialized.collectAsStateWithLifecycle()
     val enableFloatingBottomBar = LocalEnableFloatingBottomBar.current
     val enableFloatingBottomBarBlur = LocalEnableFloatingBottomBarBlur.current
+    val enableLiquidGlass = LocalEnableLiquidGlass.current
+    val liquidGlassStrength = LocalLiquidGlassStrength.current
+    val liquidGlassBackdrop = LocalLiquidGlassBackdrop.current
+    val useFloatingBottomBar = enableFloatingBottomBar || enableLiquidGlass
     val updatesState by updatesViewModel.uiState.collectAsStateWithLifecycle()
     val enabledTabs by themePreferences.enabledTabs.collectAsStateWithLifecycle()
     val appManagementSupported = uiPlatform.packageInstallationSupported
@@ -336,14 +345,21 @@ fun MainPage(
         val barColor = if (blurActive) Color.Transparent else COUITheme.colorScheme.backgroundWithCard
         val surfaceColor = COUITheme.colorScheme.backgroundWithCard
         val glassBackdrop = rememberLayerBackdrop {
-            drawRect(surfaceColor)
+            if (surfaceColor.alpha > 0f) drawRect(surfaceColor)
             drawContent()
         }
+        val useGlassBackdrop = (enableFloatingBottomBar && enableFloatingBottomBarBlur) || enableLiquidGlass
+        val barBackdrop = if (enableLiquidGlass && liquidGlassBackdrop != null) {
+            rememberCombinedBackdrop(liquidGlassBackdrop, glassBackdrop)
+        } else {
+            glassBackdrop
+        }
+        val barBlurEnabled = if (enableLiquidGlass) remember { isRuntimeShaderSupported() } else enableFloatingBottomBarBlur
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             bottomBar = {
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-                    if (!enableFloatingBottomBar) {
+                    if (!useFloatingBottomBar) {
                         BlurredBar(backdrop = blurBackdrop, blurActive = blurActive) {
                             NavigationBar(color = barColor) {
                                 tabs.forEachIndexed { index, tab ->
@@ -367,9 +383,10 @@ fun MainPage(
                                 ),
                             selectedIndex = mainPagerState.selectedPage.coerceIn(0, (tabs.size - 1).coerceAtLeast(0)),
                             onSelected = { index -> onTabClick(index, tabs[index]) },
-                            backdrop = glassBackdrop,
+                            backdrop = barBackdrop,
                             tabsCount = tabs.size,
-                            isBlurEnabled = enableFloatingBottomBarBlur,
+                            isBlurEnabled = barBlurEnabled,
+                            glassStrength = if (enableLiquidGlass) liquidGlassStrength else 0.75f,
                         ) {
                             tabs.forEachIndexed { index, tab ->
                                 val label = stringResource(tab.labelRes)
@@ -416,7 +433,7 @@ fun MainPage(
                     Modifier
                         .fillMaxSize()
                         .then(
-                            if (enableFloatingBottomBar && enableFloatingBottomBarBlur) {
+                            if (useGlassBackdrop) {
                                 Modifier.layerBackdrop(glassBackdrop)
                             } else {
                                 Modifier

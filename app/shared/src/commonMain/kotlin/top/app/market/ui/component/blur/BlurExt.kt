@@ -1,6 +1,7 @@
 package top.app.market.ui.component.blur
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.State
@@ -10,7 +11,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.unit.dp
+import top.app.market.ui.component.liquid.LiquidGlassDefaults
+import top.app.market.ui.component.liquid.LiquidGlassEdgeHighlight
+import top.app.market.ui.component.liquid.liquidGlassSurface
 import top.app.market.ui.theme.LocalEnableBlur
+import top.app.market.ui.theme.LocalEnableLiquidGlass
+import top.app.market.ui.theme.LocalLiquidGlassStrength
 import io.github.suqi8.coui.kmp.blur.Backdrop
 import io.github.suqi8.coui.kmp.blur.BlendColorEntry
 import io.github.suqi8.coui.kmp.blur.BlurColors
@@ -84,7 +91,7 @@ fun Modifier.progressiveBottomBarBlur(
 
 @Composable
 fun rememberBlurEnabled(): State<Boolean> {
-    val enabled = LocalEnableBlur.current
+    val enabled = LocalEnableBlur.current || LocalEnableLiquidGlass.current
     return remember(enabled) { mutableStateOf(enabled && isRuntimeShaderSupported()) }
 }
 
@@ -114,14 +121,28 @@ fun rememberMaterialBackdropProvider(backdrop: Backdrop?): MaterialBackdropProvi
 
 @Composable
 fun rememberPopupMaterialBlur(backdrop: Backdrop?): MaterialBlurProvider? {
-    val active = LocalEnableBlur.current && isRuntimeShaderSupported()
-    return remember(backdrop, active) {
-        if (active && backdrop != null) {
+    val liquidGlass = LocalEnableLiquidGlass.current
+    val strength = LocalLiquidGlassStrength.current
+    val active = (LocalEnableBlur.current || liquidGlass) && isRuntimeShaderSupported()
+    val surface = COUITheme.colorScheme.cardBackground
+    return remember(backdrop, active, liquidGlass, strength, surface) {
+        if (!active || backdrop == null) {
+            null
+        } else if (liquidGlass) {
+            MaterialBlurProvider { _, shape ->
+                Modifier.liquidGlassSurface(
+                    backdrop = backdrop,
+                    shape = shape,
+                    strength = strength,
+                    surfaceColor = surface.copy(alpha = LiquidGlassDefaults.surfaceAlpha(strength)),
+                    fallbackColor = surface,
+                    highlight = { LiquidGlassEdgeHighlight },
+                )
+            }
+        } else {
             MaterialBlurProvider { spec, shape ->
                 Modifier.couiMaterialBlur(backdrop = backdrop, style = spec.toMaterialBlurStyle(), shape = shape)
             }
-        } else {
-            null
         }
     }
 }
@@ -129,7 +150,23 @@ fun rememberPopupMaterialBlur(backdrop: Backdrop?): MaterialBlurProvider? {
 @Composable
 fun panelBlur(style: (isDark: Boolean) -> MaterialBlurStyle): PanelBlur? {
     val backdrop = LocalPageBackdrop.current
-    if (!LocalEnableBlur.current || backdrop == null || !isRuntimeShaderSupported()) return null
+    val liquidGlass = LocalEnableLiquidGlass.current
+    if ((!LocalEnableBlur.current && !liquidGlass) || backdrop == null || !isRuntimeShaderSupported()) return null
+    if (liquidGlass) {
+        val strength = LocalLiquidGlassStrength.current
+        val surface = COUITheme.colorScheme.cardBackground
+        return PanelBlur(
+            backgroundModifier = Modifier.liquidGlassSurface(
+                backdrop = backdrop,
+                shape = RoundedCornerShape(45.dp),
+                strength = strength,
+                surfaceColor = surface.copy(alpha = LiquidGlassDefaults.surfaceAlpha(strength)),
+                fallbackColor = surface,
+                highlight = { LiquidGlassEdgeHighlight },
+            ),
+            backgroundColor = Color.Transparent,
+        )
+    }
     return PanelBlur(
         backgroundModifier = Modifier.couiMaterialBlur(
             backdrop = backdrop,

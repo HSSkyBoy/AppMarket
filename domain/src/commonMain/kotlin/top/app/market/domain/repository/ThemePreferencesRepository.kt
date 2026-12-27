@@ -5,6 +5,7 @@ import top.app.market.domain.model.theme.ThemeColorMode
 import top.app.market.domain.model.theme.ThemeColorSource
 import top.app.market.domain.model.theme.ThemeColorSpec
 import top.app.market.domain.model.theme.ThemePaletteStyle
+import top.app.market.domain.model.theme.LiquidGlassBackground
 
 /** Persisted appearance and navigation preferences shared by all UI targets. */
 interface ThemePreferencesRepository {
@@ -27,6 +28,9 @@ interface ThemePreferencesRepository {
     val colorSpec: StateFlow<ThemeColorSpec>
 
     val amoledDark: StateFlow<Boolean>
+    val enableLiquidGlass: StateFlow<Boolean>
+    val liquidGlassStrength: StateFlow<Float>
+    val liquidGlassBackground: StateFlow<LiquidGlassBackground>
 
     suspend fun setEnableBlur(value: Boolean)
     suspend fun setEnableFloatingBottomBar(value: Boolean)
@@ -43,4 +47,7 @@ interface ThemePreferencesRepository {
     suspend fun setPaletteStyle(value: ThemePaletteStyle)
     suspend fun setColorSpec(value: ThemeColorSpec)
     suspend fun setAmoledDark(value: Boolean)
+    suspend fun setEnableLiquidGlass(value: Boolean)
+    suspend fun setLiquidGlassStrength(value: Float)
+    suspend fun setLiquidGlassBackground(value: LiquidGlassBackground)
 }

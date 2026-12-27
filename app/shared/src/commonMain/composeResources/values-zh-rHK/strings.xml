@@ -381,4 +381,13 @@
     <string name="copy_package_name">複製套件名稱</string>
     <string name="package_name_copied">已複製套件名稱</string>
     <string name="uninstall">解除安裝</string>
+    <string name="theme_liquid_glass">液態玻璃</string>
+    <string name="theme_liquid_glass_summary">幫底欄、彈出面板同所有卡片加液態玻璃效果</string>
+    <string name="theme_liquid_glass_background">玻璃背景</string>
+    <string name="theme_liquid_glass_strength">玻璃強度</string>
+    <string name="theme_liquid_glass_strength_summary">調整模糊、折射同色散程度</string>
+    <string name="theme_liquid_glass_bg_aurora">極光</string>
+    <string name="theme_liquid_glass_bg_ocean">海洋</string>
+    <string name="theme_liquid_glass_bg_sunset">晚霞</string>
+    <string name="theme_liquid_glass_bg_midnight">夜空</string>
 </resources>

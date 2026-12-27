@@ -31,6 +31,7 @@ import top.app.market.domain.model.theme.ThemeColorMode
 import top.app.market.domain.model.theme.ThemeColorSource
 import top.app.market.domain.model.theme.ThemeColorSpec
 import top.app.market.domain.model.theme.ThemePaletteStyle
+import top.app.market.domain.model.theme.LiquidGlassBackground
 import top.app.market.platform.UiPlatform
 import top.app.market.platform.isBlurSettingSupported
 import top.app.market.platform.isPredictiveBackSupported
@@ -60,6 +61,15 @@ import top.app.market.resources.theme_use_monet
 import top.app.market.resources.theme_enable_blur
 import top.app.market.resources.theme_enable_blur_summary
 import top.app.market.resources.theme_enable_glass
+import top.app.market.resources.theme_liquid_glass
+import top.app.market.resources.theme_liquid_glass_summary
+import top.app.market.resources.theme_liquid_glass_background
+import top.app.market.resources.theme_liquid_glass_strength
+import top.app.market.resources.theme_liquid_glass_strength_summary
+import top.app.market.resources.theme_liquid_glass_bg_aurora
+import top.app.market.resources.theme_liquid_glass_bg_ocean
+import top.app.market.resources.theme_liquid_glass_bg_sunset
+import top.app.market.resources.theme_liquid_glass_bg_midnight
 import top.app.market.resources.theme_enable_glass_summary
 import top.app.market.resources.theme_floating_bottom_bar
 import top.app.market.resources.theme_floating_bottom_bar_summary
@@ -100,7 +110,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.rememberLazyListState
-import io.github.suqi8.coui.kmp.basic.Card
+import top.app.market.ui.component.liquid.GlassCard as Card
 import io.github.suqi8.coui.kmp.basic.CardListGroup
 import io.github.suqi8.coui.kmp.basic.Slider
 import io.github.suqi8.coui.kmp.basic.SliderDefaults
@@ -147,6 +157,9 @@ fun ThemeSettingsScreen(
         onPaletteStyle = viewModel::setPaletteStyle,
         onColorSpec = viewModel::setColorSpec,
         onAmoledDark = viewModel::setAmoledDark,
+        onEnableLiquidGlass = viewModel::setEnableLiquidGlass,
+        onLiquidGlassBackground = viewModel::setLiquidGlassBackground,
+        onLiquidGlassStrength = viewModel::setLiquidGlassStrength,
         blurSupported = isBlurSettingSupported(),
         predictiveBackSupported = isPredictiveBackSupported(),
         appManagementSupported = uiPlatform.packageInstallationSupported,
@@ -171,6 +184,9 @@ private fun ThemeSettingsContent(
     onPaletteStyle: (ThemePaletteStyle) -> Unit,
     onColorSpec: (ThemeColorSpec) -> Unit,
     onAmoledDark: (Boolean) -> Unit,
+    onEnableLiquidGlass: (Boolean) -> Unit,
+    onLiquidGlassBackground: (LiquidGlassBackground) -> Unit,
+    onLiquidGlassStrength: (Float) -> Unit,
     blurSupported: Boolean,
     predictiveBackSupported: Boolean,
     appManagementSupported: Boolean,
@@ -178,6 +194,8 @@ private fun ThemeSettingsContent(
 ) {
     val layoutDirection = LocalLayoutDirection.current
     var sliderValue by remember(state.pageScale) { mutableFloatStateOf(state.pageScale) }
+    var liquidStrengthValue by remember(state.liquidGlassStrength) { mutableFloatStateOf(state.liquidGlassStrength) }
+    var showLiquidStrengthSlider by rememberSaveable { mutableStateOf(false) }
     var showScaleDialog by rememberSaveable { mutableStateOf(false) }
     var showColorPicker by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
@@ -331,6 +349,54 @@ private fun ThemeSettingsContent(
                                     )
                                 }
                             }
+                            if (blurSupported) {
+                                item(key = "liquid-glass") {
+                                    SwitchPreference(
+                                        title = stringResource(Res.string.theme_liquid_glass),
+                                        summary = stringResource(Res.string.theme_liquid_glass_summary),
+                                        checked = state.enableLiquidGlass,
+                                        onCheckedChange = onEnableLiquidGlass,
+                                    )
+                                }
+                                if (state.enableLiquidGlass) {
+                                    item(key = "liquid-glass-background") {
+                                        OverlayDropdownPreference(
+                                            items = LiquidGlassBackground.entries.map { stringResource(liquidGlassBackgroundRes(it)) },
+                                            selectedIndex = LiquidGlassBackground.entries.indexOf(state.liquidGlassBackground),
+                                            title = stringResource(Res.string.theme_liquid_glass_background),
+                                            onSelectedIndexChange = { index ->
+                                                onLiquidGlassBackground(LiquidGlassBackground.entries[index])
+                                            },
+                                        )
+                                    }
+                                    item(key = "liquid-glass-strength") {
+                                        ArrowPreference(
+                                            title = stringResource(Res.string.theme_liquid_glass_strength),
+                                            summary = stringResource(Res.string.theme_liquid_glass_strength_summary),
+                                            endActions = {
+                                                Text(
+                                                    text = "${(liquidStrengthValue * 100).toInt()}%",
+                                                    color = COUITheme.colorScheme.labelTertiary,
+                                                )
+                                            },
+                                            onClick = { showLiquidStrengthSlider = !showLiquidStrengthSlider },
+                                            holdDownState = showLiquidStrengthSlider,
+                                            bottomAction = {
+                                                Slider(
+                                                    value = liquidStrengthValue,
+                                                    onValueChange = { liquidStrengthValue = it },
+                                                    onValueChangeFinished = { onLiquidGlassStrength(liquidStrengthValue) },
+                                                    valueRange = 0f..1f,
+                                                    showKeyPoints = true,
+                                                    keyPoints = listOf(0f, 0.25f, 0.5f, 0.75f, 1f),
+                                                    magnetThreshold = 0.02f,
+                                                    hapticEffect = SliderDefaults.SliderHapticEffect.Step,
+                                                )
+                                            },
+                                        )
+                                    }
+                                }
+                            }
                             item(key = "navigation-badge") {
                                 SwitchPreference(
                                     title = stringResource(Res.string.theme_navigation_badge),
@@ -478,6 +544,13 @@ internal fun paletteStyleRes(style: ThemePaletteStyle): StringResource = when (s
     ThemePaletteStyle.MONOCHROME -> Res.string.theme_palette_monochrome
     ThemePaletteStyle.FIDELITY -> Res.string.theme_palette_fidelity
     ThemePaletteStyle.CONTENT -> Res.string.theme_palette_content
+}
+
+internal fun liquidGlassBackgroundRes(background: LiquidGlassBackground): StringResource = when (background) {
+    LiquidGlassBackground.AURORA -> Res.string.theme_liquid_glass_bg_aurora
+    LiquidGlassBackground.OCEAN -> Res.string.theme_liquid_glass_bg_ocean
+    LiquidGlassBackground.SUNSET -> Res.string.theme_liquid_glass_bg_sunset
+    LiquidGlassBackground.MIDNIGHT -> Res.string.theme_liquid_glass_bg_midnight
 }
 
 @Composable

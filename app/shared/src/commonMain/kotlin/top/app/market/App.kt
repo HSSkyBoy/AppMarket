@@ -1,6 +1,8 @@
 package top.app.market
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -45,11 +47,15 @@ import top.app.market.resources.install_permission_settings_unavailable
 import top.app.market.resources.install_permission_title
 import top.app.market.resources.installer_delta_fallback_toast
 import top.app.market.ui.component.AppUpdateDialog
+import top.app.market.ui.component.liquid.LiquidGlassBackdrop
 import top.app.market.ui.navigation.AppNavigation
 import top.app.market.ui.theme.LocalEnableBlur
 import top.app.market.ui.theme.LocalEnableFloatingBottomBar
 import top.app.market.ui.theme.LocalEnableFloatingBottomBarBlur
+import top.app.market.ui.theme.LocalEnableLiquidGlass
 import top.app.market.ui.theme.LocalEnableNavigationBadge
+import top.app.market.ui.theme.LocalLiquidGlassBackdrop
+import top.app.market.ui.theme.LocalLiquidGlassStrength
 import top.app.market.ui.util.AppLocaleProvider
 import top.app.market.ui.util.LocalStripAppNameSubtitle
 import top.app.market.viewmodel.AppUpdateViewModel
@@ -58,6 +64,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.blur.layerBackdrop
+import io.github.suqi8.coui.kmp.blur.rememberLayerBackdrop
 import io.github.suqi8.coui.kmp.layout.DialogButtonBar
 import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
 import io.github.suqi8.coui.kmp.theme.COUITheme
@@ -93,6 +101,9 @@ fun App(
     val enableBlur by themePrefs.enableBlur.collectAsStateWithLifecycle()
     val enableFloatingBottomBar by themePrefs.enableFloatingBottomBar.collectAsStateWithLifecycle()
     val enableFloatingBottomBarBlur by themePrefs.enableFloatingBottomBarBlur.collectAsStateWithLifecycle()
+    val enableLiquidGlass by themePrefs.enableLiquidGlass.collectAsStateWithLifecycle()
+    val liquidGlassStrength by themePrefs.liquidGlassStrength.collectAsStateWithLifecycle()
+    val liquidGlassBackground by themePrefs.liquidGlassBackground.collectAsStateWithLifecycle()
     val enableNavigationBadge by themePrefs.enableNavigationBadge.collectAsStateWithLifecycle()
     val enablePredictiveBack by themePrefs.enablePredictiveBack.collectAsStateWithLifecycle()
     val pageScale by themePrefs.pageScale.collectAsStateWithLifecycle()
@@ -172,9 +183,15 @@ fun App(
             ColorSchemeMode.System, ColorSchemeMode.MonetSystem -> systemDark
         }
         val baseColors = controller.currentColors()
-        val themeColors = if (amoledDark && themeIsDark) {
-            // 只將底層與頂/底欄背景設為純黑，保留 COUI 原生浮層與半透明卡片層次
-            baseColors.copy(
+        val themeColors = when {
+            // 液态玻璃开启时让页面底色透明，露出根部的液态玻璃装饰背景，卡片/底栏/弹层在上方折射它
+            enableLiquidGlass -> baseColors.copy(
+                background = Color.Transparent,
+                backgroundWithCard = Color.Transparent,
+            )
+
+            amoledDark && themeIsDark -> baseColors.copy(
+                // 只將底層與頂/底欄背景設為純黑，保留 COUI 原生浮層與半透明卡片層次
                 background = Color.Black,
                 backgroundWithCard = Color.Black,
                 backgroundElevated = Color.Black,
@@ -182,53 +199,67 @@ fun App(
                 bar = Color.Black,
                 bottomBar = Color.Black,
             )
-        } else {
-            baseColors
+
+            else -> baseColors
         }
         COUITheme(colors = themeColors) {
             val systemDensity = LocalDensity.current
             val scaledDensity = remember(systemDensity, pageScale) {
                 Density(systemDensity.density * pageScale, systemDensity.fontScale)
             }
-            CompositionLocalProvider(
-                LocalContentColor provides COUITheme.colorScheme.labelPrimary,
-                LocalStripAppNameSubtitle provides stripAppNameSubtitle,
-                LocalDensity provides scaledDensity,
-                LocalEnableBlur provides enableBlur,
-                LocalEnableFloatingBottomBar provides enableFloatingBottomBar,
-                LocalEnableFloatingBottomBarBlur provides enableFloatingBottomBarBlur,
-                LocalEnableNavigationBadge provides enableNavigationBadge,
-            ) {
-                AppNavigation(
-                    appUpdateViewModel = appUpdateViewModel,
-                    externalDetailLink = externalDetailLink,
-                    externalDetailQuery = externalDetailQuery,
-                    onExternalDetailConsumed = onExternalDetailConsumed,
-                    externalSearchKeyword = externalSearchKeyword,
-                    onExternalSearchConsumed = onExternalSearchConsumed,
-                    externalOpenDownloads = externalOpenDownloads,
-                    onExternalDownloadsConsumed = onExternalDownloadsConsumed,
-                )
-                InstallFailureDialog(
-                    show = failureMessage != null,
-                    message = failureMessage ?: retainedFailureMessage,
-                    onDismiss = downloads::consumePendingUserAction,
-                )
-                UnknownSourcesPermissionDialog(
-                    show = pendingUserAction == InstallUserAction.GrantUnknownSourcesPermission,
-                    onDismiss = downloads::consumePendingUserAction,
-                    onOpenSettings = {
-                        downloads.consumePendingUserAction()
-                        if (!uiPlatform.openUnknownSourcesSettings()) {
-                            uiPlatform.showToast(settingsUnavailableMessage)
-                        }
-                    },
-                )
-                AppUpdateDialog(
-                    releaseInfo = newRelease,
-                    onDownload = { uriHandler.openUri(it) },
-                    onDismiss = appUpdateViewModel::dismissUpdate,
-                )
+            val liquidGlassBackdrop = rememberLayerBackdrop()
+            Box(modifier = Modifier.fillMaxSize()) {
+                if (enableLiquidGlass) {
+                    LiquidGlassBackdrop(
+                        background = liquidGlassBackground,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .layerBackdrop(liquidGlassBackdrop),
+                    )
+                }
+                CompositionLocalProvider(
+                    LocalContentColor provides COUITheme.colorScheme.labelPrimary,
+                    LocalStripAppNameSubtitle provides stripAppNameSubtitle,
+                    LocalDensity provides scaledDensity,
+                    LocalEnableBlur provides enableBlur,
+                    LocalEnableFloatingBottomBar provides enableFloatingBottomBar,
+                    LocalEnableFloatingBottomBarBlur provides enableFloatingBottomBarBlur,
+                    LocalEnableNavigationBadge provides enableNavigationBadge,
+                    LocalEnableLiquidGlass provides enableLiquidGlass,
+                    LocalLiquidGlassStrength provides liquidGlassStrength,
+                    LocalLiquidGlassBackdrop provides liquidGlassBackdrop.takeIf { enableLiquidGlass },
+                ) {
+                    AppNavigation(
+                        appUpdateViewModel = appUpdateViewModel,
+                        externalDetailLink = externalDetailLink,
+                        externalDetailQuery = externalDetailQuery,
+                        onExternalDetailConsumed = onExternalDetailConsumed,
+                        externalSearchKeyword = externalSearchKeyword,
+                        onExternalSearchConsumed = onExternalSearchConsumed,
+                        externalOpenDownloads = externalOpenDownloads,
+                        onExternalDownloadsConsumed = onExternalDownloadsConsumed,
+                    )
+                    InstallFailureDialog(
+                        show = failureMessage != null,
+                        message = failureMessage ?: retainedFailureMessage,
+                        onDismiss = downloads::consumePendingUserAction,
+                    )
+                    UnknownSourcesPermissionDialog(
+                        show = pendingUserAction == InstallUserAction.GrantUnknownSourcesPermission,
+                        onDismiss = downloads::consumePendingUserAction,
+                        onOpenSettings = {
+                            downloads.consumePendingUserAction()
+                            if (!uiPlatform.openUnknownSourcesSettings()) {
+                                uiPlatform.showToast(settingsUnavailableMessage)
+                            }
+                        },
+                    )
+                    AppUpdateDialog(
+                        releaseInfo = newRelease,
+                        onDownload = { uriHandler.openUri(it) },
+                        onDismiss = appUpdateViewModel::dismissUpdate,
+                    )
+                }
             }
         }
     }

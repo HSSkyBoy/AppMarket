@@ -7,6 +7,7 @@ import top.app.market.domain.model.theme.ThemeColorMode
 import top.app.market.domain.model.theme.ThemeColorSource
 import top.app.market.domain.model.theme.ThemeColorSpec
 import top.app.market.domain.model.theme.ThemePaletteStyle
+import top.app.market.domain.model.theme.LiquidGlassBackground
 import top.app.market.domain.repository.ThemePreferencesRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -30,16 +31,45 @@ data class ThemeSettingsUiState(
     val paletteStyle: ThemePaletteStyle = ThemePaletteStyle.TONAL_SPOT,
     val colorSpec: ThemeColorSpec = ThemeColorSpec.SPEC_2021,
     val amoledDark: Boolean = false,
+    val enableLiquidGlass: Boolean = false,
+    val liquidGlassStrength: Float = 0.65f,
+    val liquidGlassBackground: LiquidGlassBackground = LiquidGlassBackground.AURORA,
 )
 
 class ThemeSettingsViewModel(
     private val preferences: ThemePreferencesRepository,
 ) : ViewModel() {
-    private val appearance = combine(
+    private val legacyAppearance = combine(
         preferences.enableBlur,
         preferences.enableFloatingBottomBar,
         preferences.enableFloatingBottomBarBlur,
     ) { blur, floating, glass -> Triple(blur, floating, glass) }
+
+    private val liquidGlassAppearance = combine(
+        preferences.enableLiquidGlass,
+        preferences.liquidGlassStrength,
+        preferences.liquidGlassBackground,
+    ) { enabled, strength, background -> Triple(enabled, strength, background) }
+
+    private val appearance = combine(legacyAppearance, liquidGlassAppearance) { legacy, liquid ->
+        AppearanceState(
+            blur = legacy.first,
+            floating = legacy.second,
+            glass = legacy.third,
+            liquidGlass = liquid.first,
+            liquidStrength = liquid.second,
+            liquidBackground = liquid.third,
+        )
+    }
+
+    private data class AppearanceState(
+        val blur: Boolean,
+        val floating: Boolean,
+        val glass: Boolean,
+        val liquidGlass: Boolean,
+        val liquidStrength: Float,
+        val liquidBackground: LiquidGlassBackground,
+    )
 
     private val baseState: Flow<ThemeSettingsUiState> = combine(
         appearance,
@@ -47,15 +77,18 @@ class ThemeSettingsViewModel(
         preferences.enablePredictiveBack,
         preferences.pageScale,
         preferences.enabledTabs,
-    ) { (blur, floating, glass), badge, predictiveBack, scale, tabs ->
+    ) { appearanceState, badge, predictiveBack, scale, tabs ->
         ThemeSettingsUiState(
-            enableBlur = blur,
-            enableFloatingBottomBar = floating,
-            enableFloatingBottomBarBlur = glass,
+            enableBlur = appearanceState.blur,
+            enableFloatingBottomBar = appearanceState.floating,
+            enableFloatingBottomBarBlur = appearanceState.glass,
             enableNavigationBadge = badge,
             enablePredictiveBack = predictiveBack,
             pageScale = scale,
             enabledTabs = tabs,
+            enableLiquidGlass = appearanceState.liquidGlass,
+            liquidGlassStrength = appearanceState.liquidStrength,
+            liquidGlassBackground = appearanceState.liquidBackground,
         )
     }
 
@@ -102,6 +135,9 @@ class ThemeSettingsViewModel(
     fun setPaletteStyle(value: ThemePaletteStyle) = persist { preferences.setPaletteStyle(value) }
     fun setColorSpec(value: ThemeColorSpec) = persist { preferences.setColorSpec(value) }
     fun setAmoledDark(value: Boolean) = persist { preferences.setAmoledDark(value) }
+    fun setEnableLiquidGlass(value: Boolean) = persist { preferences.setEnableLiquidGlass(value) }
+    fun setLiquidGlassStrength(value: Float) = persist { preferences.setLiquidGlassStrength(value) }
+    fun setLiquidGlassBackground(value: LiquidGlassBackground) = persist { preferences.setLiquidGlassBackground(value) }
 
     fun setTabEnabled(tabKey: String, enabled: Boolean) = persist {
         val current = preferences.enabledTabs.value
