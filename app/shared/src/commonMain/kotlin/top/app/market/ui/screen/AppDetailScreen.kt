@@ -1534,7 +1534,6 @@ private fun DetailMoreMenu(
             onClick = { showMenu = true },
             holdDownState = showMenu,
             backgroundColor = COUITheme.colorScheme.secondaryVariant,
-            cornerRadius = ButtonDefaults.CornerRadius,
             minHeight = 32.dp,
             minWidth = 32.dp,
         ) {

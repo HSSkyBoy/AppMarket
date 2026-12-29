@@ -1,7 +1,7 @@
 package top.app.market.data.remote.googleplay
 
 /**
- * 最小 protobuf 线格式读写：只支持本模块用到的 varint / 定长 / 长度前缀字段，不依赖 protobuf 运行时。
+ * 最小 protobuf 线格式读写：支持 varint / 定长 / 长度前缀以及 proto2 group（wire type 3/4），不依赖 protobuf 运行时。
  * 读取时按需把长度前缀字段当作嵌套消息解析，结构未知的响应也能逐层遍历。
  */
 internal class PbMessage private constructor(private val fields: Map<Int, List<Any>>) {
@@ -26,6 +26,7 @@ internal class PbMessage private constructor(private val fields: Map<Int, List<A
 
     companion object {
         private const val MaxFields = 10_000
+        private const val MaxGroupDepth = 32
 
         fun tryParse(bytes: ByteArray): PbMessage? = try {
             parse(bytes)
@@ -49,6 +50,43 @@ internal class PbMessage private constructor(private val fields: Map<Int, List<A
                 }
             }
 
+            fun skipGroup(groupNumber: Int, depth: Int): ByteArray {
+                require(depth < MaxGroupDepth) { "Group nesting too deep" }
+                val start = pos
+                var groupGuard = 0
+                while (pos < bytes.size) {
+                    require(++groupGuard < MaxFields) { "Too many fields in group" }
+                    val fieldStart = pos
+                    val tag = varint()
+                    val number = (tag ushr 3).toInt()
+                    val wireType = (tag and 7).toInt()
+                    require(number > 0) { "Bad field number" }
+                    if (wireType == 4) {
+                        require(number == groupNumber) { "Mismatched end group" }
+                        return bytes.copyOfRange(start, fieldStart)
+                    }
+                    when (wireType) {
+                        0 -> varint()
+                        1 -> {
+                            require(pos + 8 <= bytes.size) { "Truncated fixed64" }
+                            pos += 8
+                        }
+                        2 -> {
+                            val length = varint()
+                            require(length in 0..(bytes.size - pos).toLong()) { "Bad length" }
+                            pos += length.toInt()
+                        }
+                        3 -> skipGroup(number, depth + 1)
+                        5 -> {
+                            require(pos + 4 <= bytes.size) { "Truncated fixed32" }
+                            pos += 4
+                        }
+                        else -> throw IllegalArgumentException("Unsupported wire type")
+                    }
+                }
+                throw IllegalArgumentException("Unterminated group $groupNumber")
+            }
+
             var guard = 0
             while (pos < bytes.size) {
                 require(++guard < MaxFields) { "Too many fields" }
@@ -69,6 +107,7 @@ internal class PbMessage private constructor(private val fields: Map<Int, List<A
                         require(length in 0..(bytes.size - pos).toLong()) { "Bad length" }
                         bytes.copyOfRange(pos, pos + length.toInt()).also { pos += length.toInt() }
                     }
+                    3 -> skipGroup(number, depth = 0)
                     5 -> {
                         require(pos + 4 <= bytes.size) { "Truncated fixed32" }
                         var v = 0

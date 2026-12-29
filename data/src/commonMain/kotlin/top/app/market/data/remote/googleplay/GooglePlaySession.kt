@@ -7,6 +7,7 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
+import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -58,7 +59,7 @@ internal class GooglePlaySessionProvider(
         }.toString()
         val response = client.post(config.dispenserUrl) {
             header(HttpHeaders.UserAgent, DispenserUserAgent)
-            header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            contentType(ContentType.Application.Json)
             setBody(body)
         }
         val text = response.bodyAsText()
